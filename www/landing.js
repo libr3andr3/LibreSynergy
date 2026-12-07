@@ -19,6 +19,10 @@
 
   var cfg = readJSON('ls-config') || {};
   var dict = readJSON('ls-i18n') || {};
+  // Optional services: Live shows (and polls) only when the operator enabled it.
+  // Markup tagged data-feature="live" stays hidden by landing.css otherwise.
+  var liveOn = !!(cfg.features && cfg.features.live && cfg.live);
+  if (liveOn) document.documentElement.classList.add('ls-feat-live');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---- i18n: en / es / fr ------------------------------------------------ */
@@ -46,7 +50,7 @@
     try { localStorage.setItem('ls-lang', lang); } catch (e) {}
 
     $$('[data-i18n]').forEach(function (el) {
-      var v = t(el.getAttribute('data-i18n'));
+      var v = t((!liveOn && el.getAttribute('data-i18n-nolive')) || el.getAttribute('data-i18n'));
       if (v != null) el.textContent = v;
     });
     $$('[data-i18n-ph]').forEach(function (el) {
@@ -118,7 +122,7 @@
   }
 
   function renderLive(status) {
-    if (!liveSection) return;
+    if (!liveSection || !liveOn) return;
     var online = !!(status && status.online);
     liveSection.setAttribute('data-state', online ? 'on' : 'off');
 
@@ -168,7 +172,7 @@
   }
 
   function pollLive() {
-    if (!cfg.live || document.hidden) return;
+    if (!liveOn || document.hidden) return;
     fetch(cfg.live.replace(/\/$/, '') + '/api/status', { mode: 'cors' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (status) {
@@ -177,7 +181,7 @@
       .catch(function () { /* stream box offline — keep the calm default */ });
   }
 
-  if (liveSection && cfg.live) {
+  if (liveSection && liveOn) {
     pollLive();
     liveTimer = setInterval(pollLive, POLL_MS);
     document.addEventListener('visibilitychange', function () {

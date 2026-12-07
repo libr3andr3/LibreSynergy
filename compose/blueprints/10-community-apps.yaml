@@ -128,10 +128,28 @@ entries:
     policy_engine_mode: any
 
 # ---- brand: the login everyone passes through carries the community's name ---
+# Where members land after signing up or signing in with nowhere else to go.
+# Members are external users: authentik's own interface refuses them, so the
+# brand sends them to the community app instead.
+- model: authentik_core.application
+  id: app-community
+  identifiers:
+    slug: community
+  attrs:
+    name: !Env LS_BRAND_NAME
+    meta_launch_url: !Format ["https://app.%s/?from=auth", !Env LS_BASE_DOMAIN]   # the shell adopts the session on ?from=auth
+    open_in_new_tab: false
+    policy_engine_mode: any
+  state: present
 - model: authentik_brands.brand
   identifiers:
     domain: authentik-default
   attrs:
+    default_application: !KeyOf app-community
+    attributes:
+      settings:
+        theme:
+          base: dark       # authentik-theme.css paints light text; the admin and user interfaces must be dark too
     default: true            # every hostname of this install resolves to this brand
     branding_title: !Env LS_BRAND_NAME
     branding_logo: !Format ["https://%s/brand/logo.svg", !Env LS_BASE_DOMAIN]

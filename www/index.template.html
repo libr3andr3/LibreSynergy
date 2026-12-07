@@ -42,8 +42,6 @@
   <link rel="icon" href="/brand/favicon.ico" sizes="any">
   <link rel="icon" href="/brand/icon-512.png" type="image/png" sizes="512x512">
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
-  <link rel="dns-prefetch" href="https://__LS_LIVE__">
-  <link rel="preconnect" href="https://__LS_LIVE__" crossorigin>
 
   <!-- Structured data: Organization + WebSite -->
   <script type="application/ld+json">
@@ -89,7 +87,7 @@
   <nav class="ln-nav-links" aria-label="Sections">
     <a href="#story" data-i18n="nav.story">Sovereignty</a>
     <a href="#inside" data-i18n="nav.inside">What&rsquo;s inside</a>
-    <a href="#live" data-i18n="nav.live">Live</a>
+    <a href="#live" data-i18n="nav.live" data-feature="live">Live</a>
   </nav>
   <span class="ls-spacer"></span>
   <div class="ls-lang" role="group" aria-label="Language">
@@ -97,7 +95,7 @@
     <a href="#" data-lang="es">ES</a>
     <a href="#" data-lang="fr">FR</a>
   </div>
-  <a class="ls-btn ls-btn--ghost ls-btn--sm ln-nav-signin" href="https://__LS_AUTH__" data-i18n="nav.signin">Sign in</a>
+  <a class="ls-btn ls-btn--ghost ls-btn--sm ln-nav-signin" href="https://__LS_AUTH__/application/launch/community/" data-i18n="nav.signin">Sign in</a>
   <a class="ls-btn ls-btn--brand ls-btn--sm" href="#join" data-i18n="nav.join">Join</a>
 </header>
 
@@ -120,13 +118,13 @@
       </p>
 
       <h1 class="ln-display reveal" id="heroTitle" style="--d:.08s">
-        <span class="ln-display-line">__LS_BRAND_TAGLINE__</span>
+        <span class="ln-display-line" data-i18n="hero.tagline">__LS_BRAND_TAGLINE__</span>
         <span class="ln-display-line ln-gradient" data-i18n="hero.sovereign">Become sovereign.</span>
       </h1>
 
-      <p class="ln-sub reveal" style="--d:.16s" data-i18n="hero.sub">__LS_BRAND_NAME__ is a whole digital world — chat, classes, meetings, livestreams — running on hardware no tech giant controls. Install it. Own it. Live in it.</p>
+      <p class="ln-sub reveal" style="--d:.16s" data-i18n="hero.sub" data-i18n-nolive="hero.subNoLive">__LS_BRAND_NAME__ is a whole digital world — chat, classes, meetings, livestreams — running on hardware no tech giant controls. Install it. Own it. Live in it.</p>
 
-      <form class="ln-join reveal" style="--d:.24s" action="https://__LS_BASE_DOMAIN__/join" method="post" accept-charset="utf-8">
+      <form class="ln-join reveal" style="--d:.24s" action="https://auth.__LS_BASE_DOMAIN__/if/flow/community-signup/" method="get">
         <label class="ln-sr" for="joinEmailHero" data-i18n="hero.emailLabel">Email address</label>
         <input class="ls-input ln-join-input" id="joinEmailHero" type="email" name="email"
                autocomplete="email" inputmode="email" required
@@ -152,7 +150,7 @@
           <i></i><i></i><i></i><i></i><i class="ln-avatar-you">+</i>
         </span>
         <span class="ln-proof-text" data-i18n="hero.proof">People around the world are moving in</span>
-        <a class="ln-livepill" href="https://__LS_LIVE__" hidden data-live-pill>
+        <a class="ln-livepill" href="https://__LS_LIVE__" hidden data-live-pill data-feature="live">
           <span class="ls-dot ls-dot--live" aria-hidden="true"></span>
           <span data-live-pill-text>LIVE</span>
         </a>
@@ -167,9 +165,9 @@
   <!-- ======================= MARQUEE ======================= -->
   <div class="ln-marquee" aria-hidden="true">
     <div class="ln-marquee-track">
-      <span>Chat</span><b>&#10022;</b><span>Learn</span><b>&#10022;</b><span>Meet</span><b>&#10022;</b><span>Live</span><b>&#10022;</b><span data-i18n="marquee.word">Sovereign</span><b>&#10022;</b>
-      <span>Chat</span><b>&#10022;</b><span>Learn</span><b>&#10022;</b><span>Meet</span><b>&#10022;</b><span>Live</span><b>&#10022;</b><span data-i18n="marquee.word">Sovereign</span><b>&#10022;</b>
-      <span>Chat</span><b>&#10022;</b><span>Learn</span><b>&#10022;</b><span>Meet</span><b>&#10022;</b><span>Live</span><b>&#10022;</b><span data-i18n="marquee.word">Sovereign</span><b>&#10022;</b>
+      <span>Chat</span><b>&#10022;</b><span>Learn</span><b>&#10022;</b><span>Meet</span><b>&#10022;</b><span data-feature="live">Live</span><b data-feature="live">&#10022;</b><span data-i18n="marquee.word">Sovereign</span><b>&#10022;</b>
+      <span>Chat</span><b>&#10022;</b><span>Learn</span><b>&#10022;</b><span>Meet</span><b>&#10022;</b><span data-feature="live">Live</span><b data-feature="live">&#10022;</b><span data-i18n="marquee.word">Sovereign</span><b>&#10022;</b>
+      <span>Chat</span><b>&#10022;</b><span>Learn</span><b>&#10022;</b><span>Meet</span><b>&#10022;</b><span data-feature="live">Live</span><b data-feature="live">&#10022;</b><span data-i18n="marquee.word">Sovereign</span><b>&#10022;</b>
     </div>
   </div>
 
@@ -213,7 +211,7 @@
     <div class="ln-wrap">
       <p class="ls-kicker reveal" data-i18n="inside.kicker">What&rsquo;s inside</p>
       <h2 class="ln-h2 reveal" id="insideTitle" style="--d:.08s" data-i18n="inside.title">One install. A whole world.</h2>
-      <p class="ln-lede reveal" style="--d:.16s" data-i18n="inside.lede">Four spaces, one identity — all free for every member. Sign in once and move freely.</p>
+      <p class="ln-lede reveal" style="--d:.16s" data-i18n="inside.lede" data-i18n-nolive="inside.ledeNoLive">Four spaces, one identity — all free for every member. Sign in once and move freely.</p>
 
       <div class="ln-cards">
         <a class="ln-card ln-card--chat reveal" href="https://__LS_CHAT__">
@@ -225,7 +223,7 @@
           <span class="ln-card-go"><span data-i18n="inside.open">Open</span> <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
 
-        <a class="ln-card ln-card--learn reveal" href="https://__LS_LEARN__" style="--d:.06s">
+        <a class="ln-card ln-card--learn reveal" href="https://__LS_LEARN__/lms" style="--d:.06s">
           <span class="ln-card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9L12 4 2 9l10 5 10-5z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v5"/></svg>
           </span>
@@ -243,7 +241,7 @@
           <span class="ln-card-go"><span data-i18n="inside.open">Open</span> <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
 
-        <a class="ln-card ln-card--live reveal" href="https://__LS_LIVE__" style="--d:.18s">
+        <a class="ln-card ln-card--live reveal" href="https://__LS_LIVE__" style="--d:.18s" data-feature="live">
           <span class="ln-card-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.2"/><path d="M8.5 15.5a5 5 0 0 1 0-7m7 0a5 5 0 0 1 0 7"/><path d="M5.6 18.4a9 9 0 0 1 0-12.8m12.8 0a9 9 0 0 1 0 12.8"/></svg>
           </span>
@@ -257,8 +255,8 @@
     </div>
   </section>
 
-  <!-- ======================= LIVE-NOW BAND ======================= -->
-  <section class="ln-section ln-live" id="live" data-state="off" aria-labelledby="liveTitle">
+  <!-- ======================= LIVE-NOW BAND (only with features.live) ======================= -->
+  <section class="ln-section ln-live" id="live" data-state="off" aria-labelledby="liveTitle" data-feature="live">
     <div class="ln-wrap">
       <div class="ln-live-band reveal">
         <div class="ln-live-copy" aria-live="polite">
@@ -293,7 +291,7 @@
     <div class="ln-wrap ln-final-inner">
       <h2 class="ln-display ln-final-title reveal" id="finalTitle"><span class="ln-gradient" data-i18n="final.title">Own your corner of the internet.</span></h2>
       <p class="ln-lede reveal" style="--d:.08s" data-i18n="final.sub">Type your email. Get your keys. It takes a minute.</p>
-      <form class="ln-join reveal" style="--d:.16s" action="https://__LS_BASE_DOMAIN__/join" method="post" accept-charset="utf-8">
+      <form class="ln-join reveal" style="--d:.16s" action="https://auth.__LS_BASE_DOMAIN__/if/flow/community-signup/" method="get">
         <label class="ln-sr" for="joinEmailFinal" data-i18n="hero.emailLabel">Email address</label>
         <input class="ls-input ln-join-input" id="joinEmailFinal" type="email" name="email"
                autocomplete="email" inputmode="email" required
@@ -323,18 +321,18 @@
         <img class="ls-logo" src="/brand/logo.svg" alt="" width="30" height="30">
         <span class="ln-brand-name">__LS_BRAND_NAME__</span>
       </a>
-      <p class="ls-muted">__LS_BRAND_TAGLINE__</p>
+      <p class="ls-muted" data-i18n="hero.tagline">__LS_BRAND_TAGLINE__</p>
     </div>
     <nav class="ln-footer-col" aria-label="Spaces">
       <h4 data-i18n="footer.spaces">Spaces</h4>
       <a href="https://__LS_CHAT__" data-i18n="inside.chatT">Chat</a>
-      <a href="https://__LS_LEARN__" data-i18n="inside.learnT">Learn</a>
+      <a href="https://__LS_LEARN__/lms" data-i18n="inside.learnT">Learn</a>
       <a href="https://__LS_MEET__" data-i18n="inside.meetT">Meet</a>
-      <a href="https://__LS_LIVE__" data-i18n="inside.liveT">Live</a>
+      <a href="https://__LS_LIVE__" data-i18n="inside.liveT" data-feature="live">Live</a>
     </nav>
     <nav class="ln-footer-col" aria-label="Account">
       <h4 data-i18n="footer.you">You</h4>
-      <a href="https://__LS_AUTH__" data-i18n="nav.signin">Sign in</a>
+      <a href="https://__LS_AUTH__/application/launch/community/" data-i18n="nav.signin">Sign in</a>
       <a href="#join" data-i18n="nav.join">Join</a>
       <a href="https://__LS_APP__" data-i18n="footer.app">Open the app</a>
       <a href="#" data-install data-i18n="hero.install">Install the app</a>
@@ -351,17 +349,23 @@
   <p data-i18n="misc.iosTip">On iPhone: tap <b>Share</b>, then &ldquo;Add to Home Screen&rdquo;.</p>
 </div>
 
-<!-- Runtime config for landing.js (placeholders render at deploy) -->
+<!-- Runtime config for landing.js (placeholders render at deploy).
+     features.live: Live (OwnCast) is off on this install. Operators set it to
+     true once the live profile is enabled and https://__LS_LIVE__ answers;
+     off = no Live link, card, band or status polling. -->
 <script type="application/json" id="ls-config">
 {
   "brand": "__LS_BRAND_NAME__",
   "live": "https://__LS_LIVE__",
   "app": "https://__LS_APP__",
-  "auth": "https://__LS_AUTH__"
+  "auth": "https://__LS_AUTH__",
+  "features": { "live": false }
 }
 </script>
 
-<!-- i18n strings (en default; es/fr swapped client-side by navigator.language) -->
+<!-- i18n strings (en default; es/fr swapped client-side by navigator.language).
+     hero.tagline: en is the operator tagline (LS_BRAND_TAGLINE); es/fr are its
+     translations — update them together if you change the tagline. -->
 <script type="application/json" id="ls-i18n">
 {
   "en": {
@@ -373,8 +377,10 @@
     "nav.signin": "Sign in",
     "nav.join": "Join",
     "hero.kicker": "Your community · your rules · your server",
+    "hero.tagline": "__LS_BRAND_TAGLINE__",
     "hero.sovereign": "Become sovereign.",
     "hero.sub": "__LS_BRAND_NAME__ is a whole digital world — chat, classes, meetings, livestreams — running on hardware no tech giant controls. Install it. Own it. Live in it.",
+    "hero.subNoLive": "__LS_BRAND_NAME__ is a whole digital world — chat, classes, meetings — running on hardware no tech giant controls. Install it. Own it. Live in it.",
     "hero.emailLabel": "Email address",
     "hero.emailPh": "you@somewhere.earth",
     "hero.cta": "Become sovereign",
@@ -397,6 +403,7 @@
     "inside.kicker": "What’s inside",
     "inside.title": "One install. A whole world.",
     "inside.lede": "Four spaces, one identity — all free for every member. Sign in once and move freely.",
+    "inside.ledeNoLive": "Three spaces, one identity — all free for every member. Sign in once and move freely.",
     "inside.open": "Open",
     "inside.chatT": "Chat",
     "inside.chatD": "Encrypted rooms and DMs on Matrix — your conversations live on your server, readable by no one else.",
@@ -431,8 +438,10 @@
     "nav.signin": "Entrar",
     "nav.join": "Únete",
     "hero.kicker": "Tu comunidad · tus reglas · tu servidor",
+    "hero.tagline": "El hogar de tu comunidad en línea",
     "hero.sovereign": "Hazte soberano.",
     "hero.sub": "__LS_BRAND_NAME__ es un mundo digital completo — chat, clases, reuniones, directos — funcionando en hardware que ninguna gran tecnológica controla. Instálalo. Hazlo tuyo. Vive en él.",
+    "hero.subNoLive": "__LS_BRAND_NAME__ es un mundo digital completo — chat, clases, reuniones — funcionando en hardware que ninguna gran tecnológica controla. Instálalo. Hazlo tuyo. Vive en él.",
     "hero.emailLabel": "Correo electrónico",
     "hero.emailPh": "tu@algunlugar.tierra",
     "hero.cta": "Hazte soberano",
@@ -455,6 +464,7 @@
     "inside.kicker": "Qué hay dentro",
     "inside.title": "Una instalación. Un mundo entero.",
     "inside.lede": "Cuatro espacios, una identidad — todo gratis para cada miembro. Inicia sesión una vez y muévete libremente.",
+    "inside.ledeNoLive": "Tres espacios, una identidad — todo gratis para cada miembro. Inicia sesión una vez y muévete libremente.",
     "inside.open": "Abrir",
     "inside.chatT": "Chat",
     "inside.chatD": "Salas y mensajes cifrados sobre Matrix — tus conversaciones viven en tu servidor y nadie más puede leerlas.",
@@ -489,8 +499,10 @@
     "nav.signin": "Connexion",
     "nav.join": "Rejoindre",
     "hero.kicker": "Votre communauté · vos règles · votre serveur",
+    "hero.tagline": "Le foyer de votre communauté en ligne",
     "hero.sovereign": "Devenez souverain.",
     "hero.sub": "__LS_BRAND_NAME__ est un monde numérique complet — discussions, cours, réunions, directs — tournant sur du matériel qu’aucun géant de la tech ne contrôle. Installez-le. Possédez-le. Vivez-y.",
+    "hero.subNoLive": "__LS_BRAND_NAME__ est un monde numérique complet — discussions, cours, réunions — tournant sur du matériel qu’aucun géant de la tech ne contrôle. Installez-le. Possédez-le. Vivez-y.",
     "hero.emailLabel": "Adresse e-mail",
     "hero.emailPh": "vous@quelquepart.terre",
     "hero.cta": "Devenez souverain",
@@ -513,6 +525,7 @@
     "inside.kicker": "À l’intérieur",
     "inside.title": "Une installation. Tout un monde.",
     "inside.lede": "Quatre espaces, une seule identité — tout est gratuit pour chaque membre. Connectez-vous une fois, circulez librement.",
+    "inside.ledeNoLive": "Trois espaces, une seule identité — tout est gratuit pour chaque membre. Connectez-vous une fois, circulez librement.",
     "inside.open": "Ouvrir",
     "inside.chatT": "Chat",
     "inside.chatD": "Salons et messages chiffrés sur Matrix — vos conversations vivent sur votre serveur, lisibles par personne d’autre.",

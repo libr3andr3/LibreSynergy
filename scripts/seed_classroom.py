@@ -96,15 +96,22 @@ def run():
         name = "authentik"
         key = frappe.get_doc("Social Login Key", name) if frappe.db.exists("Social Login Key", name) else frappe.new_doc("Social Login Key")
         key.update({
-            "provider_name": name, "enable_social_login": 1, "client_id": "learn", "client_secret": secret,
+            "provider_name": key.provider_name or name, "enable_social_login": 1, "client_id": "learn", "client_secret": secret,
             "base_url": "https://" + AUTH, "custom_base_url": 1, "sign_ups": "Allow",
             "authorize_url": "/application/o/authorize/", "access_token_url": "/application/o/token/",
             "redirect_url": "/api/method/frappe.integrations.oauth2_logins.custom/authentik",
             "api_endpoint": "/application/o/userinfo/", "user_id_property": "sub",
             "auth_url_data": json.dumps({"response_type": "code", "scope": "openid profile email"}),
-            "icon": f"https://{DOMAIN}/brand/icon-192.png",
+            "icon": "",   # Frappe prints the icon at full size inside the button
         })
         key.save(ignore_permissions=True)
+        # The record keeps the name "authentik" (it is part of the callback
+        # URL); only the label changes: "Login with <community name>".
+        frappe.db.set_value("Social Login Key", key.name, "provider_name", BRAND)
+        # One door: members sign in with the community account. No local
+        # passwords, no second email-link login next to the community one.
+        frappe.db.set_single_value("System Settings", "disable_user_pass_login", 1)
+        frappe.db.set_single_value("System Settings", "login_with_email_link", 0)
     # ---- the teacher ---------------------------------------------------------
     if not frappe.db.exists("User", TEACHER):
         u = frappe.get_doc({"doctype": "User", "email": TEACHER, "first_name": BRAND, "send_welcome_email": 0,
@@ -127,6 +134,14 @@ def run():
                 ch.append("lessons", {"lesson": le.name})
             ch.save(ignore_permissions=True)
             c.reload(); c.append("chapters", {"chapter": ch.name}); c.save(ignore_permissions=True)
+    # A seeded site is a finished site: without this the desk (/app) sends the
+    # owner into Frappe's first-run setup wizard instead of the desk.
+    for app in frappe.get_all("Installed Application", pluck="name"):
+        frappe.db.set_value("Installed Application", app, "is_setup_complete", 1)
+    try:
+        frappe.db.set_single_value("System Settings", "setup_complete", 1)
+    except Exception:
+        pass
     frappe.db.commit()
     frappe.clear_cache()
     print("course:", cname, "| lessons:", frappe.db.count("Course Lesson", {"course": cname}))

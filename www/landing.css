@@ -17,6 +17,9 @@ body.ls ::selection{background:color-mix(in srgb,var(--ls-brand) 60%,transparent
 
 /* the hidden attribute must always win, whatever display a class sets */
 body.ls [hidden]{display:none!important}
+/* optional services: data-feature="live" markup only shows when landing.js
+   finds features.live on in #ls-config (it adds html.ls-feat-live) */
+html:not(.ls-feat-live) [data-feature="live"]{display:none!important}
 
 body.ls .ln-skip{position:fixed;top:-100px;left:16px;z-index:200;background:var(--ls-brand);color:#fff;
   padding:10px 18px;border-radius:var(--ls-r);font-weight:700;transition:top var(--ls-dur) var(--ls-ease)}
@@ -54,10 +57,15 @@ body.ls .ln-brand:hover{text-decoration:none}
 .ln-nav-links{display:none;gap:6px}
 .ln-nav-links a{color:var(--ls-muted);font-weight:600;font-size:var(--ls-fs-1);padding:8px 12px;border-radius:var(--ls-r-full)}
 .ln-nav-links a:hover{color:var(--ls-text);background:color-mix(in srgb,var(--ls-text) 7%,transparent);text-decoration:none}
-.ln-nav-signin{display:none}
+.ln-nav-signin{display:inline-flex}
 @media (min-width:760px){
   .ln-nav-links{display:inline-flex}
-  .ln-nav-signin{display:inline-flex}
+}
+/* phones: logo + Sign in + Join share one row without overflow, in every
+   language (the name stays in the link's aria-label and opens the hero copy) */
+@media (max-width:560px){
+  .ln-nav{gap:10px}
+  .ln-nav .ln-brand-name{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 
 /* ---- hero ------------------------------------------------------------------ */
@@ -175,6 +183,11 @@ body.ls .ln-scrollcue:hover{color:var(--ls-text)}
   .ln-card--learn{grid-column:span 3}
   .ln-card--meet{grid-column:span 3}
   .ln-card--live{grid-column:span 3}
+}
+/* live off: the three remaining spaces share one row */
+@media (min-width:680px){
+  html:not(.ls-feat-live) .ln-cards{grid-template-columns:repeat(3,1fr)}
+  html:not(.ls-feat-live) .ln-cards .ln-card{grid-column:auto}
 }
 .ln-card{position:relative;display:flex;flex-direction:column;gap:8px;min-height:190px;
   padding:26px;border-radius:var(--ls-r-xl);text-decoration:none;overflow:hidden;

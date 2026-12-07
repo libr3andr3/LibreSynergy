@@ -495,13 +495,15 @@ export function unmount(root) {
   root.innerHTML = "";
 }
 
+// The classroom SPA lives at <learn>/lms — the host root is a bare login page.
 export function expand(ctx) {
   const base = learnBase(ctx);
+  const url = base ? base + "/lms" : "";
   if (ctx && typeof ctx.onExpand === "function") {
-    ctx.onExpand(base || "learn");
+    ctx.onExpand(url || "learn");
     return;
   }
-  if (base) window.open(base, "_blank", "noopener");
+  if (url) window.open(url, "_blank", "noopener");
 }
 
 export default { mount, unmount, expand };

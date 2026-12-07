@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Signing out…</title>
+<style>html{background:#0b0d10;color:#c9d1d9;font:16px/1.5 system-ui,sans-serif}body{display:grid;place-items:center;min-height:100vh;margin:0}</style>
+</head>
+<body>
+<p>Signing out…</p>
+<script>
+/* Single sign-out hop for the web chat client. The community app sends the
+   browser here on "Sign out"; this page ends the client's own Matrix device
+   session, forgets everything it stored, and passes the browser on to ?next=
+   (only to a host of this same community). */
+(async function () {
+  var next = "/";
+  try {
+    var want = new URLSearchParams(location.search).get("next");
+    if (want) {
+      var u = new URL(want, location.href);
+      var base = location.hostname.split(".").slice(1).join(".");
+      if (u.protocol === "https:" && base && (u.hostname === base || u.hostname.endsWith("." + base))) next = u.href;
+    }
+  } catch (_) {}
+  try {
+    var token = localStorage.getItem("cinny_access_token");
+    var hs = localStorage.getItem("cinny_hs_base_url");
+    if (token && hs) {
+      var ac = new AbortController();
+      var timer = setTimeout(function () { ac.abort(); }, 5000);
+      try {
+        await fetch(hs.replace(/\/+$/, "") + "/_matrix/client/v3/logout", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+          body: "{}", signal: ac.signal
+        });
+      } catch (_) {}
+      clearTimeout(timer);
+    }
+  } catch (_) {}
+  try { localStorage.clear(); } catch (_) {}
+  try { sessionStorage.clear(); } catch (_) {}
+  try {
+    if (indexedDB.databases) {
+      var dbs = await indexedDB.databases();
+      dbs.forEach(function (d) { if (d && d.name) { try { indexedDB.deleteDatabase(d.name); } catch (_) {} } });
+    }
+  } catch (_) {}
+  location.replace(next);
+})();
+</script>
+</body>
+</html>

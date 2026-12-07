@@ -51,10 +51,10 @@
       "icons": [{ "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" }]
     },
     {
-      "name": "Live",
-      "short_name": "Live",
-      "description": "Watch the __LS_BRAND_NAME__ livestream",
-      "url": "/app/?src=shortcut&go=live",
+      "name": "Meet",
+      "short_name": "Meet",
+      "description": "Start a __LS_BRAND_NAME__ video room",
+      "url": "/app/?src=shortcut&go=meet",
       "icons": [{ "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" }]
     }
   ]

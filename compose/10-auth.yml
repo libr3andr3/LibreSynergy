@@ -14,7 +14,7 @@ x-authentik-env: &authentik-env
   AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
   AUTHENTIK_DISABLE_STARTUP_ANALYTICS: "true"
   TZ: ${LS_TZ:-UTC}
-  # Brand name + hostnames the app blueprint (blueprints/10-community-apps.yaml) reads via !Env.
+  # Hostnames the app blueprint (blueprints/10-community-apps.yaml) reads via !Env.
   LS_BRAND_NAME: ${LS_BRAND_NAME}
   LS_BASE_DOMAIN: ${LS_BASE_DOMAIN}
   LS_MATRIX: ${LS_MATRIX:-matrix.${LS_BASE_DOMAIN}}
@@ -23,9 +23,8 @@ x-authentik-env: &authentik-env
   LS_MEET: ${LS_MEET:-meet.${LS_BASE_DOMAIN}}
 
 # Optional: pin one hostname to an address inside the stack network — for an
-# SMTP server that is only reachable through a local hop on the node (set
-# LS_SMTP_ALIAS_HOST / LS_SMTP_ALIAS_IP in libresynergy.env). Unset, it maps a
-# reserved name to loopback and changes nothing.
+# SMTP server that is only reachable through a local hop (see compose/90-node.yml).
+# Unset, it maps a reserved name to loopback and changes nothing.
 x-authentik-hosts: &authentik-hosts
   - "${LS_SMTP_ALIAS_HOST:-smtp-alias.invalid}:${LS_SMTP_ALIAS_IP:-127.0.0.1}"
 
@@ -69,7 +68,9 @@ services:
       retries: 5
 
   server:
-    image: ghcr.io/goauthentik/server:2025.2.3
+    # authentik 2025.2.3 + the leading-zero code fix, built from compose/auth/.
+    build: ./auth
+    image: ${LS_PROJECT_NAME:-libresynergy}-authentik:2025.2.3-ls2
     restart: unless-stopped
     command: server
     env_file: *authentik-env-files
@@ -87,7 +88,9 @@ services:
         condition: service_healthy
 
   worker:
-    image: ghcr.io/goauthentik/server:2025.2.3
+    # authentik 2025.2.3 + the leading-zero code fix, built from compose/auth/.
+    build: ./auth
+    image: ${LS_PROJECT_NAME:-libresynergy}-authentik:2025.2.3-ls2
     restart: unless-stopped
     command: worker
     env_file: *authentik-env-files

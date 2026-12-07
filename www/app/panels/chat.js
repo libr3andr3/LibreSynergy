@@ -5,7 +5,11 @@
    Contract:
      mount(root, ctx)   — render into root
      unmount(root)      — cleanup on view switch
-     expand(ctx)        — open the full chat app (Element / __LS_CHAT__)
+     expand(ctx)        — open the full chat app inside the community space
+                          (ctx.endpoints.chatSpace, else __LS_CHAT__)
+
+   Listens for the shell's `ls:matrix` event (detail = ctx.matrix | null) so
+   the panel follows sign-in / sign-out without a remount.
 
    ctx = { lang, t(key), user, matrix, endpoints, onExpand, connectMatrix }
    ctx.matrix = { baseUrl, token, userId, room } | null
@@ -176,13 +180,14 @@ function reducedMotion() {
 }
 
 function chatUrl(ctx) {
-  return (ctx && ctx.endpoints && (ctx.endpoints.chat || ctx.endpoints.element))
+  return (ctx && ctx.endpoints && (ctx.endpoints.chatSpace || ctx.endpoints.chat || ctx.endpoints.element))
     || (window.LS && window.LS.urls && window.LS.urls.chat)
     || "https://__LS_CHAT__"; /* last resort if this file is ever template-rendered */
 }
 
 /* ---------------------------------------------------------------------------
-   Matrix REST — thin fetch wrapper. 401 => auth error (token dead).
+   Matrix REST — thin fetch wrapper. 401 / M_UNKNOWN_TOKEN => auth error
+   (token dead: the caller drops the session and shows Connect).
 --------------------------------------------------------------------------- */
 async function api(st, path, opts = {}) {
   const m = st.ctx.matrix;
@@ -190,8 +195,14 @@ async function api(st, path, opts = {}) {
   const headers = { "Authorization": "Bearer " + m.token, ...(opts.headers || {}) };
   if (opts.body) headers["Content-Type"] = "application/json";
   const res = await fetch(m.baseUrl.replace(/\/$/, "") + path, { ...opts, headers });
-  if (res.status === 401) { const e = new Error("auth"); e.auth = true; throw e; }
-  if (!res.ok) throw new Error("HTTP " + res.status);
+  if (!res.ok) {
+    let errcode = "";
+    try { errcode = ((await res.json()) || {}).errcode || ""; } catch { /* not JSON */ }
+    if (res.status === 401 || errcode === "M_UNKNOWN_TOKEN" || errcode === "M_MISSING_TOKEN") {
+      const e = new Error("auth"); e.auth = true; throw e;
+    }
+    throw new Error("HTTP " + res.status);
+  }
   return res.json();
 }
 
@@ -219,6 +230,9 @@ function newState(root, ctx) {
     root, ctx, tr: makeTr(ctx),
     lang: (ctx && ctx.lang) || (navigator.language || "en").slice(0, 2),
     alive: true,
+    mode: "",               // "connect" | "chat"
+    gen: 0,                 // bumps on every re-render; stale loops bail out
+    mxHandler: null,        // ls:matrix listener
     abort: null,            // AbortController of the in-flight /sync
     timers: new Map(),      // timeout id -> resolve (so unmount can wake sleepers)
     intervals: new Set(),
@@ -257,14 +271,23 @@ export function mount(root, ctx) {
   const st = newState(root, ctx);
   STATES.set(root, st);
   root.classList.add("lsc-host");
+  // Follow the shell's session: an SSO return that finishes after we mounted
+  // swaps Connect for the chat; a sign-out / dead token swaps back.
+  st.mxHandler = () => {
+    if (!st.alive) return;
+    if (ctx.matrix && st.mode !== "chat") renderChat(st);
+    else if (!ctx.matrix && (st.mode === "chat" || st.busy)) renderConnect(st);
+  };
+  document.addEventListener("ls:matrix", st.mxHandler);
   if (ctx && ctx.matrix) renderChat(st);
-  else renderConnect(st);
+  else renderConnect(st, null, !!(ctx && ctx.matrixPending));
 }
 
 export function unmount(root) {
   const st = STATES.get(root);
   if (!st) return;
   st.alive = false;
+  if (st.mxHandler) document.removeEventListener("ls:matrix", st.mxHandler);
   try { if (st.abort) st.abort.abort(); } catch { /* noop */ }
   st.timers.forEach((res, id) => { clearTimeout(id); try { res(); } catch { /* noop */ } });
   st.timers.clear();
@@ -285,8 +308,19 @@ export function expand(ctx) {
 /* ===========================================================================
    Connect state — tasteful gate with a one-tap SSO button.
 =========================================================================== */
-function renderConnect(st, note) {
+function stopChat(st) {
+  st.gen++;
+  try { if (st.abort) st.abort.abort(); } catch { /* noop */ }
+  st.intervals.forEach((id) => clearInterval(id));
+  st.intervals.clear();
+  if (st.visHandler) { document.removeEventListener("visibilitychange", st.visHandler); st.visHandler = null; }
+}
+
+function renderConnect(st, note, busy) {
   const { tr, ctx } = st;
+  stopChat(st);
+  st.mode = "connect";
+  st.busy = !!busy;
   st.root.replaceChildren();
 
   const card = el("div", "lsc lsc-gate");
@@ -300,13 +334,17 @@ function renderConnect(st, note) {
   const btn = el("button", "lsc-btn-primary");
   btn.type = "button";
   btn.appendChild(el("span", "lsc-btn-label", tr("connect.btn")));
-  btn.addEventListener("click", async () => {
+  const setBusy = () => {
     btn.disabled = true;
     btn.classList.add("is-busy");
     btn.querySelector(".lsc-btn-label").textContent = tr("connect.busy");
+  };
+  if (busy) setBusy(); // an SSO return is being exchanged right now
+  btn.addEventListener("click", async () => {
+    setBusy();
     try {
       await ctx.connectMatrix(); // may navigate away for the SSO bounce
-      if (st.alive && ctx.matrix) renderChat(st);
+      if (st.alive && ctx.matrix && st.mode !== "chat") renderChat(st);
     } catch {
       if (!st.alive) return;
       renderConnect(st, tr("connect.err"));
@@ -321,6 +359,11 @@ function renderConnect(st, note) {
 =========================================================================== */
 function renderChat(st) {
   const { tr, ctx } = st;
+  stopChat(st);
+  st.mode = "chat";
+  st.busy = false;
+  st.seen.clear(); st.byId.clear(); st.txnNodes.clear(); st.pendingTxns.clear();
+  st.last = null; st.scrolledUp = false; st.unseen = 0;
   st.root.replaceChildren();
 
   const panel = el("section", "lsc");
@@ -485,13 +528,15 @@ function renderLoadError(st) {
 =========================================================================== */
 async function boot(st) {
   const room = st.ctx.matrix.room;
+  const gen = st.gen;
+  const dead = () => !st.alive || st.gen !== gen;
   try {
     const first = await api(st, `/_matrix/client/v3/sync?timeout=0&filter=${tightFilter(room, 1)}`);
-    if (!st.alive) return;
+    if (dead()) return;
     const since = first.next_batch;
 
     const hist = await api(st, `/_matrix/client/v3/rooms/${enc(room)}/messages?dir=b&limit=30`);
-    if (!st.alive) return;
+    if (dead()) return;
 
     const events = (hist.chunk || []).filter(isMessage).reverse(); // oldest -> newest
     st.ui.list.replaceChildren();
@@ -503,7 +548,7 @@ async function boot(st) {
     fetchRoomName(st, room);
     syncLoop(st, since);
   } catch (e) {
-    if (!st.alive) return;
+    if (dead()) return;
     if (e && e.auth) return sessionExpired(st);
     renderLoadError(st);
     setStatus(st, "re");
@@ -520,11 +565,13 @@ async function fetchRoomName(st, room) {
 async function syncLoop(st, since) {
   const room = st.ctx.matrix.room;
   const filter = tightFilter(room, 30);
+  const gen = st.gen;
+  const dead = () => !st.alive || st.gen !== gen;
   let backoff = 0;
   setStatus(st, "live");
 
-  while (st.alive) {
-    if (document.hidden) { await waitVisible(st); if (!st.alive) return; }
+  while (!dead()) {
+    if (document.hidden) { await waitVisible(st); if (dead()) return; }
     try {
       st.abort = new AbortController();
       const r = await api(
@@ -532,7 +579,7 @@ async function syncLoop(st, since) {
         `/_matrix/client/v3/sync?since=${enc(since)}&timeout=30000&filter=${filter}`,
         { signal: st.abort.signal }
       );
-      if (!st.alive) return;
+      if (dead()) return;
       since = r.next_batch;
       const tl = r.rooms && r.rooms.join && r.rooms.join[room] && r.rooms.join[room].timeline;
       if (tl && Array.isArray(tl.events)) {
@@ -540,7 +587,7 @@ async function syncLoop(st, since) {
       }
       if (backoff) { backoff = 0; setStatus(st, "live"); }
     } catch (e) {
-      if (!st.alive) return;
+      if (dead()) return;
       if (e && e.auth) return sessionExpired(st);
       if (e && e.name === "AbortError") continue; // hidden-tab pause — loop re-checks
       backoff = Math.min(backoff ? backoff * 2 : 2000, 30_000);
@@ -558,9 +605,14 @@ function setStatus(st, mode) {
 }
 
 function sessionExpired(st) {
-  try { localStorage.removeItem("ls_matrix"); } catch { /* private mode */ }
-  if (st.ctx) st.ctx.matrix = null;
+  // Show Connect first (with the note), then tell the shell: it drops the
+  // stored session and fires ls:matrix(null), which this panel then ignores.
   renderConnect(st, st.tr("expired"));
+  if (st.ctx && typeof st.ctx.clearMatrix === "function") st.ctx.clearMatrix();
+  else {
+    try { localStorage.removeItem("ls_matrix"); } catch { /* private mode */ }
+    if (st.ctx) st.ctx.matrix = null;
+  }
 }
 
 /* ===========================================================================

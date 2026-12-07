@@ -130,3 +130,7 @@ services:
       - BASE_URL=https://meet-auth.${LS_BASE_DOMAIN}
       - ISSUER_URL=https://${LS_AUTH}/application/o/jitsi/
       - CLIENT_ID=jitsi
+      # authentik omits at_hash from the ID token in the code flow (it is optional
+      # there: the token arrives over the TLS back channel), and jitsi-openid 2.x
+      # refuses the login without it unless told so.
+      - VERIFY_ACCESS_TOKEN_HASH=false

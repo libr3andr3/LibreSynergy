@@ -45,6 +45,8 @@
     handle /api/events* {
         reverse_proxy 127.0.0.1:9102
     }
+    # brand fonts are also loaded by the identity pages (other origin)
+    header /brand/fonts/* Access-Control-Allow-Origin "*"
     handle {
         root * /srv/www
         file_server
@@ -167,9 +169,27 @@
 }
 
 # Community web app (static)
+# The shell loads /brand/* (tokens, fonts) and /app/* by absolute path, so both
+# come from the www root; everything else is the app itself. Shell files are
+# not fingerprinted: always revalidate, so a deploy reaches returning members.
 {$LS_APP} {
     bind {$LS_WG_IP:10.0.0.2}
     import secure_headers
-    root * /srv/www/app
-    file_server
+    header Permissions-Policy "camera=(self \"https://{$LS_MEET}\"), microphone=(self \"https://{$LS_MEET}\"), display-capture=(self \"https://{$LS_MEET}\"), fullscreen=(self \"https://{$LS_MEET}\"), geolocation=()"
+    @shellfiles path / /index.html /app/*.js /app/*.css /app/panels/* /brand/*.css
+    header @shellfiles Cache-Control "no-cache"
+    @shared path /brand/* /app/*
+    handle @shared {
+        root * /srv/www
+        file_server {
+            hide *.template.*
+        }
+    }
+    handle {
+        root * /srv/www/app
+        try_files {path} /index.html
+        file_server {
+            hide *.template.*
+        }
+    }
 }

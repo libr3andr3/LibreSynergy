@@ -79,6 +79,11 @@ entries:
       if not re.fullmatch(r'[a-z0-9._-]{3,30}', u):
           ak_message('Username must be 3-30 chars: lowercase letters, numbers, . _ -')
           return False
+      from authentik.core.models import User
+      e = ((request.context.get('prompt_data') or {}).get('email') or '').strip()
+      if e and User.objects.filter(email__iexact=e).exists():
+          ak_message('That email already has an account here. Use "Sign in" instead.')
+          return False
       return True
   state: present
 # The bringup keystone: the first human to register becomes the admin.
@@ -94,11 +99,38 @@ entries:
       from authentik.core.models import User, Group
       user = request.context.get("pending_user")
       if user and user.pk:
-          humans = User.objects.filter(type="internal", is_active=True).exclude(username__in=["AnonymousUser", "akadmin"])
+          humans = User.objects.filter(type__in=["internal", "external"], is_active=True).exclude(username__in=["AnonymousUser", "akadmin"])
           if humans.count() == 1 and humans.first().pk == user.pk:
+              user.type = "internal"
+              user.save(update_fields=["type"])
               Group.objects.get(name="authentik Admins").users.add(user)
               ak_create_event("first_admin_bootstrap", user=user)
       return True
+  state: present
+# Every account gets a display name (its handle, until the member changes it).
+# Apps downstream rely on the OIDC "name" claim: Frappe LMS loops forever on a
+# first login without one.
+- model: authentik_policies_expression.expressionpolicy
+  id: policy-name-default
+  identifiers:
+    name: signup-name-defaults-to-handle
+  attrs:
+    expression: |
+      plan = request.context.get("flow_plan")
+      data = plan.context.get("prompt_data") if plan else None
+      if data and data.get("username") and not data.get("name"):
+          data["name"] = data["username"]
+      return True
+  state: present
+- model: authentik_policies.policybinding
+  identifiers:
+    pk: 5f0c1a54-7c0e-4a0e-9d55-0f6f1f1a7b04
+    policy: !KeyOf policy-name-default
+    target: 361de1cd-b3f8-4f5d-a669-656bcc888a6e
+    order: 0
+  attrs:
+    enabled: true
+    timeout: 30
   state: present
 - model: authentik_stages_user_write.userwritestage
   identifiers:
@@ -128,7 +160,7 @@ entries:
     geoip_binding: no_binding
     network_binding: no_binding
     remember_me_offset: seconds=0
-    session_duration: seconds=0
+    session_duration: days=30   # passwordless: a fresh code on every browser restart is friction, not security
   state: present
 - model: authentik_stages_prompt.promptstage
   identifiers:
@@ -148,7 +180,8 @@ entries:
     stage: b07f3cd4-503f-4571-8389-3946cbf27090
     order: 0
   attrs:
-    evaluate_on_plan: true
+    evaluate_on_plan: false
+    re_evaluate_policies: true
     invalid_response_action: retry
     policy_engine_mode: any
   state: present
@@ -159,7 +192,8 @@ entries:
     stage: 44aab339-2b60-4a85-9dec-5a1c8ab9dbec
     order: 10
   attrs:
-    evaluate_on_plan: true
+    evaluate_on_plan: false
+    re_evaluate_policies: true
     invalid_response_action: retry
     policy_engine_mode: any
   state: present
@@ -197,6 +231,115 @@ entries:
   attrs:
     enabled: true
     timeout: 30
+  state: present
+
+# ---- arriving with an email (landing form → ?email=…) -------------------------
+# The landing page hands its email field to this flow as a query parameter.
+#   • new address      → skip the form: derive a handle from the address, write
+#                        the account, send the code straight away.
+#   • known address    → hand over to the login flow for that member (code sent
+#                        straight away as well).
+# Both run when the visitor reaches the stage (re_evaluate_policies), never at
+# plan time: plans for anonymous visitors are cached and shared.
+- model: authentik_policies_expression.expressionpolicy
+  id: policy-landing-email
+  identifiers:
+    name: landing-email-skips-form
+  attrs:
+    expression: |
+      import re
+      from urllib.parse import parse_qs
+      from authentik.core.models import User
+      http = request.http_request
+      plan = request.context.get("flow_plan")
+      if http is None or plan is None:
+          return True
+      email = (parse_qs(http.GET.get("query", "")).get("email") or [""])[0].strip().lower()
+      if len(email) > 254 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+          return True
+      if User.objects.filter(email__iexact=email).exists():
+          return True
+      base = re.sub(r"[^a-z0-9._-]", "", email.split("@")[0])[:24].strip("._-")
+      if len(base) < 3:
+          base = "member"
+      name, n = base, 1
+      while User.objects.filter(username=name).exists():
+          n += 1
+          name = f"{base}{n}"
+      plan.context["prompt_data"] = {"username": name, "email": email}
+      return False
+  state: present
+- model: authentik_policies.policybinding
+  identifiers:
+    pk: 5f0c1a54-7c0e-4a0e-9d55-0f6f1f1a7b01
+    policy: !KeyOf policy-landing-email
+    target: 854c185a-c39a-4bf0-88b3-ea3e887255cb
+    order: 0
+  attrs:
+    enabled: true
+    timeout: 30
+  state: present
+- model: authentik_policies_expression.expressionpolicy
+  id: policy-email-known
+  identifiers:
+    name: landing-email-already-member
+  attrs:
+    expression: |
+      from urllib.parse import parse_qs
+      from authentik.core.models import User
+      http = request.http_request
+      plan = request.context.get("flow_plan")
+      if http is None or plan is None:
+          return False
+      email = (parse_qs(http.GET.get("query", "")).get("email") or [""])[0].strip().lower()
+      if not email or len(email) > 254:
+          return False
+      member = User.objects.filter(email__iexact=email, is_active=True).first()
+      if member is None:
+          return False
+      plan.context["pending_user"] = member
+      return True
+  state: present
+- model: authentik_stages_redirect.redirectstage
+  id: stage-signup-to-login
+  identifiers:
+    name: signup-to-login
+  attrs:
+    mode: flow
+    target_flow: 3c64266a-bdc3-41af-b42e-68750e4b68c8
+    keep_context: true
+  state: present
+- model: authentik_flows.flowstagebinding
+  id: binding-signup-to-login
+  identifiers:
+    target: ba1afee6-516d-4c1e-bc07-6a9002a3b27f
+    stage: !KeyOf stage-signup-to-login
+    order: -10
+  attrs:
+    evaluate_on_plan: false
+    re_evaluate_policies: true
+    invalid_response_action: retry
+    policy_engine_mode: any
+  state: present
+- model: authentik_policies.policybinding
+  identifiers:
+    pk: 5f0c1a54-7c0e-4a0e-9d55-0f6f1f1a7b02
+    policy: !KeyOf policy-email-known
+    target: !KeyOf binding-signup-to-login
+    order: 0
+  attrs:
+    enabled: true
+    timeout: 30
+  state: present
+# In the login flow, do not ask "who are you?" again when the signup flow
+# already identified the member from the landing email.
+- model: authentik_policies_expression.expressionpolicy
+  id: policy-login-known
+  identifiers:
+    name: login-skip-identification-when-known
+  attrs:
+    expression: |
+      return not request.context.get("pending_user")
   state: present
 
 # ---- passwordless login flow -------------------------------------------------
@@ -245,9 +388,20 @@ entries:
     stage: 9bcfaa58-e4f4-4e3c-b782-3b685a4221b1
     order: 0
   attrs:
-    evaluate_on_plan: true
+    evaluate_on_plan: false
+    re_evaluate_policies: true
     invalid_response_action: retry
     policy_engine_mode: any
+  state: present
+- model: authentik_policies.policybinding
+  identifiers:
+    pk: 5f0c1a54-7c0e-4a0e-9d55-0f6f1f1a7b03
+    policy: !KeyOf policy-login-known
+    target: 0e87138b-858e-435f-99c6-e061df3ca875
+    order: 0
+  attrs:
+    enabled: true
+    timeout: 30
   state: present
 - model: authentik_flows.flowstagebinding
   identifiers:

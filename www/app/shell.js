@@ -2,8 +2,9 @@
    LibreSynergy app shell — shell.js
    Brand-agnostic: reads all operator values from window.LS (baked into
    index.html by apply-branding.sh), so this file ships identically for every
-   operator and caches hard. No frameworks, no network deps beyond the
-   OwnCast status poll. ~ vanilla ES2020.
+   operator and caches hard. No frameworks; network calls are the member's own
+   Matrix session and, only when features.live is on, the OwnCast status poll.
+   ~ vanilla ES2020.
    ============================================================================ */
 (() => {
   "use strict";
@@ -11,6 +12,9 @@
   const LS = window.LS || { brand: "", tagline: "", poweredBy: "", urls: {} };
   const $  = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  // Optional services, switched by the operator in window.LS.features.
+  const FEAT_LIVE = !!(LS.features && LS.features.live);
 
   /* =========================================================================
      i18n — en / es / fr picked from navigator.language, default en.
@@ -23,10 +27,9 @@
       "topbar.search": "Search", "topbar.notifications": "Notifications", "topbar.account": "Account",
       "common.new_tab": "Open in a new tab", "common.close": "Close",
       "common.got_it": "Got it", "common.powered_by": "Powered by",
-      "greet.morning": "Good morning", "greet.afternoon": "Good afternoon",
-      "greet.evening": "Good evening", "greet.night": "Up late?",
-      "home.kicker": "Welcome back",
+      "greet.welcome": "Welcome", "greet.welcome_name": "Welcome, {name}",
       "home.hero_line": "Chat, classes, rooms and live — your whole community, one app.",
+      "home.hero_line_nolive": "Chat, classes and video rooms — your whole community, one app.",
       "home.quick_title": "Jump in",
       "home.activity_title": "What’s happening",
       "live.now": "Live now",
@@ -53,15 +56,13 @@
       "search.placeholder": "Search apps, actions…",
       "search.hint": "↑↓ to navigate · ↵ to open · esc to close",
       "search.empty": "No matches — try another word.",
-      "search.account": "Account & profile", "search.install": "Install the app",
+      "search.install": "Install the app",
+      "account.signed_in_as": "Signed in as", "account.sign_in": "Sign in",
+      "account.sign_out": "Sign out", "account.signing_out": "Signing out…",
       "search.hint_view": "View", "search.hint_link": "New tab",
       "bell.empty": "You’re all caught up.",
       "net.offline": "You’re offline — some things may be unavailable.",
       "net.online": "Back online.",
-      "act.1": "A new member just joined the community", "act.t1": "just now",
-      "act.2": "New lesson published in the classroom", "act.t2": "today",
-      "act.3": "The next live session is being scheduled", "act.t3": "this week",
-      "act.4": "Fresh rooms are open in chat", "act.t4": "this week",
       "common.expand": "Expand", "common.open_full": "Open full app",
       "panel.loading": "Loading…",
       "panel.error_title": "Couldn’t load this panel",
@@ -76,10 +77,9 @@
       "topbar.search": "Buscar", "topbar.notifications": "Notificaciones", "topbar.account": "Cuenta",
       "common.new_tab": "Abrir en una pestaña nueva", "common.close": "Cerrar",
       "common.got_it": "Entendido", "common.powered_by": "Con tecnología de",
-      "greet.morning": "Buenos días", "greet.afternoon": "Buenas tardes",
-      "greet.evening": "Buenas noches", "greet.night": "¿Trasnochando?",
-      "home.kicker": "Qué bueno verte",
+      "greet.welcome": "Te damos la bienvenida", "greet.welcome_name": "Hola, {name}",
       "home.hero_line": "Chat, clases, salas y directos — toda tu comunidad en una sola app.",
+      "home.hero_line_nolive": "Chat, clases y salas de video — toda tu comunidad en una sola app.",
       "home.quick_title": "Entra ya",
       "home.activity_title": "Qué está pasando",
       "live.now": "En vivo",
@@ -106,15 +106,13 @@
       "search.placeholder": "Buscar aplicaciones, acciones…",
       "search.hint": "↑↓ para navegar · ↵ para abrir · esc para cerrar",
       "search.empty": "Sin resultados — prueba otra palabra.",
-      "search.account": "Cuenta y perfil", "search.install": "Instalar la app",
+      "search.install": "Instalar la app",
+      "account.signed_in_as": "Sesión iniciada como", "account.sign_in": "Iniciar sesión",
+      "account.sign_out": "Cerrar sesión", "account.signing_out": "Cerrando sesión…",
       "search.hint_view": "Ver", "search.hint_link": "Pestaña nueva",
       "bell.empty": "Estás al día.",
       "net.offline": "Sin conexión — puede que algo no esté disponible.",
       "net.online": "De vuelta en línea.",
-      "act.1": "Un nuevo miembro se unió a la comunidad", "act.t1": "ahora mismo",
-      "act.2": "Nueva lección publicada en el aula", "act.t2": "hoy",
-      "act.3": "Se está programando la próxima sesión en vivo", "act.t3": "esta semana",
-      "act.4": "Hay salas nuevas abiertas en el chat", "act.t4": "esta semana",
       "common.expand": "Ampliar", "common.open_full": "Abrir la app completa",
       "panel.loading": "Cargando…",
       "panel.error_title": "No se pudo cargar este panel",
@@ -129,10 +127,9 @@
       "topbar.search": "Rechercher", "topbar.notifications": "Notifications", "topbar.account": "Compte",
       "common.new_tab": "Ouvrir dans un nouvel onglet", "common.close": "Fermer",
       "common.got_it": "Compris", "common.powered_by": "Propulsé par",
-      "greet.morning": "Bonjour", "greet.afternoon": "Bon après-midi",
-      "greet.evening": "Bonsoir", "greet.night": "Encore debout ?",
-      "home.kicker": "Ravi de vous revoir",
+      "greet.welcome": "Bienvenue", "greet.welcome_name": "Bienvenue, {name}",
       "home.hero_line": "Chat, cours, salles et direct — toute votre communauté, une seule app.",
+      "home.hero_line_nolive": "Chat, cours et salles vidéo — toute votre communauté, une seule app.",
       "home.quick_title": "Plongez",
       "home.activity_title": "Quoi de neuf",
       "live.now": "En direct",
@@ -159,15 +156,13 @@
       "search.placeholder": "Rechercher applis, actions…",
       "search.hint": "↑↓ pour naviguer · ↵ pour ouvrir · échap pour fermer",
       "search.empty": "Aucun résultat — essayez un autre mot.",
-      "search.account": "Compte et profil", "search.install": "Installer l’app",
+      "search.install": "Installer l’app",
+      "account.signed_in_as": "Connecté en tant que", "account.sign_in": "Se connecter",
+      "account.sign_out": "Se déconnecter", "account.signing_out": "Déconnexion…",
       "search.hint_view": "Voir", "search.hint_link": "Nouvel onglet",
       "bell.empty": "Vous êtes à jour.",
       "net.offline": "Hors ligne — certaines choses peuvent être indisponibles.",
       "net.online": "De retour en ligne.",
-      "act.1": "Un nouveau membre vient de rejoindre la communauté", "act.t1": "à l’instant",
-      "act.2": "Nouvelle leçon publiée dans la salle de classe", "act.t2": "aujourd’hui",
-      "act.3": "La prochaine session en direct se prépare", "act.t3": "cette semaine",
-      "act.4": "De nouveaux salons sont ouverts dans le chat", "act.t4": "cette semaine",
       "common.expand": "Agrandir", "common.open_full": "Ouvrir l’app complète",
       "panel.loading": "Chargement…",
       "panel.error_title": "Impossible de charger ce panneau",
@@ -185,31 +180,30 @@
 
   function applyI18n() {
     document.documentElement.lang = lang;
-    $$("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $$("[data-i18n]").forEach((el) => {
+      el.textContent = t((!FEAT_LIVE && el.dataset.i18nNolive) || el.dataset.i18n);
+    });
     $$("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
     $$("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
   }
 
   /* =========================================================================
-     Greeting (time-of-day, refreshed each minute)
+     Greeting — by handle when the Matrix session tells us who this is,
+     a plain "Welcome" otherwise (no guessing, no time-of-day familiarity).
      ========================================================================= */
-  function greetKey() {
-    const h = new Date().getHours();
-    if (h >= 5 && h < 12) return "greet.morning";
-    if (h >= 12 && h < 18) return "greet.afternoon";
-    if (h >= 18 && h < 24) return "greet.evening";
-    return "greet.night";
-  }
   function updateGreeting() {
     const el = $("[data-greeting]");
-    if (el) el.textContent = t(greetKey());
+    if (!el) return;
+    const name = ctx.user && ctx.user.displayName;
+    el.textContent = name ? t("greet.welcome_name").replace("{name}", name) : t("greet.welcome");
+    if (name) el.title = el.textContent; else el.removeAttribute("title");
   }
 
   /* =========================================================================
      Router — hash-based (#/home … #/live); keeps views mounted so embedded
      calls / streams survive navigation.
      ========================================================================= */
-  const VIEWS = ["home", "chat", "learn", "meet", "live"];
+  const VIEWS = ["home", "chat", "learn", "meet"].concat(FEAT_LIVE ? ["live"] : []);
   let currentView = "";
 
   function mountEmbed(section) {
@@ -229,7 +223,11 @@
   }
 
   function show(name) {
-    if (!VIEWS.includes(name)) name = "home";
+    if (!VIEWS.includes(name)) {
+      name = "home";
+      if (location.hash && location.hash !== "#/home") history.replaceState(null, "", "#/home");
+    }
+    if (name === "home") loadActivity();
     if (name === currentView) return;
     const prev = currentView;
     currentView = name;
@@ -276,7 +274,7 @@
        onExpand      : (target) => void   target = URL | "#/view" | view name |
                                           { url, fullbleed:true, title }
      ========================================================================= */
-  const PANEL_VIEWS = ["chat", "learn", "live"];
+  const PANEL_VIEWS = ["chat", "learn"].concat(FEAT_LIVE ? ["live"] : []);
   const PANEL_MODULES = {
     chat:  "./panels/chat.js",
     learn: "./panels/courses.js",
@@ -300,6 +298,28 @@
     return r && (r[0] === "!" || r[0] === "#") ? r : null;
   }
   const MX_SSO_PROVIDER = noPh(LS.matrix && LS.matrix.ssoProvider) || "oidc-authentik";
+  const siteBase = () => { const h = location.hostname; return h.startsWith("app.") ? h.slice(4) : h; };
+  function authBase() {
+    const u = noPh(LS.urls && LS.urls.auth);
+    return (/^https?:\/\//i.test(u) ? u : `https://auth.${siteBase()}`).replace(/\/+$/, "");
+  }
+  // The app launcher at the identity provider works in both states: signed out
+  // it asks for the email code first, signed in it comes straight back here
+  // with ?from=auth — and the shell then picks the session up (see below).
+  const signInUrl = () => authBase() + "/application/launch/community/";
+  const signOutUrl = () => authBase() + "/flows/-/default/invalidation/";
+  // Base URL of a sibling service (chat, learn…): the configured one, else
+  // the conventional <name>.<domain>.
+  function svcBase(name) {
+    const u = noPh(LS.urls && LS.urls[name]);
+    return (/^https?:\/\//i.test(u) ? u : `https://${name}.${siteBase()}`).replace(/\/+$/, "");
+  }
+  // Web-client deep link into the community space: chat.<domain>/<encoded #alias>/
+  function chatSpaceUrl() {
+    const base = (noPh(LS.urls && LS.urls.chat) || `https://chat.${siteBase()}`).replace(/\/+$/, "");
+    const alias = noPh(LS.matrix && LS.matrix.spaceAlias);
+    return /^[#!][^:]+:./.test(alias) ? `${base}/${encodeURIComponent(alias)}/` : base;
+  }
   const mxLocalpart = (id) => { const m = /^@([^:]+):/.exec(id || ""); return m ? m[1] : (id || ""); };
 
   function loadMatrixSession() {
@@ -317,6 +337,7 @@
     app: LS.urls.app, chat: LS.urls.chat, learn: LS.urls.learn,
     meet: LS.urls.meet, live: LS.urls.live,
     auth: LS.urls.auth, matrix: matrixBase(), ssoProvider: MX_SSO_PROVIDER,
+    chatSpace: chatSpaceUrl(),
   };
 
   /* ---- the single shared ctx ------------------------------------------------ */
@@ -329,7 +350,9 @@
       ? { id: bootSession.user_id, displayName: mxLocalpart(bootSession.user_id) }
       : null,
     matrix: matrixFromSession(bootSession),
+    matrixPending: false, // true while an SSO return token is being exchanged
     connectMatrix,   // fn declarations below are hoisted
+    clearMatrix: clearMatrixSession, // drop a dead/ended session everywhere
     onExpand,
   };
 
@@ -339,9 +362,45 @@
   function setMatrixConnected(session) {
     ctx.matrix = matrixFromSession(session);
     ctx.user = { id: session.user_id, displayName: mxLocalpart(session.user_id) };
-    // Let a mounted panel react without a full remount, if it listens.
+    ctx.matrixPending = false;
+    sessionChanged();
+  }
+
+  // Session ended (sign-out, 401 / M_UNKNOWN_TOKEN, other tab): forget it and
+  // let every surface fall back to its signed-out state.
+  function clearMatrixSession() {
+    try { localStorage.removeItem(MX_KEY); } catch (_) { /* private mode */ }
+    ctx.matrix = null;
+    ctx.user = null;
+    ctx.matrixPending = false;
+    sessionChanged();
+  }
+
+  function sessionChanged() {
+    updateGreeting();
+    updateAccountUI();
+    loadActivity();
+    // Mounted panels (chat) listen and re-render: detail = ctx.matrix | null.
     document.dispatchEvent(new CustomEvent("ls:matrix", { detail: ctx.matrix }));
   }
+
+  // A Matrix response that means "this token is dead".
+  async function isAuthFailure(res) {
+    if (!res || res.ok) return false;
+    if (res.status === 401) return true;
+    try {
+      const j = await res.clone().json();
+      return !!j && (j.errcode === "M_UNKNOWN_TOKEN" || j.errcode === "M_MISSING_TOKEN");
+    } catch (_) { return false; }
+  }
+
+  // Another tab signed in or out: follow it.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== MX_KEY) return;
+    const s = loadMatrixSession();
+    if (s && (!ctx.matrix || ctx.matrix.token !== s.access_token)) setMatrixConnected(s);
+    else if (!s && ctx.matrix) clearMatrixSession();
+  });
 
   async function exchangeLoginToken(token) {
     const res = await fetch(matrixBase() + "/_matrix/client/v3/login", {
@@ -375,9 +434,18 @@
     const p = new URLSearchParams(location.search);
     const token = p.get("loginToken");
     if (p.get("mx_sso") === "1" && token) {
+      ctx.matrixPending = true;
       matrixExchange = exchangeLoginToken(token)
-        .catch((err) => { console.error("Matrix SSO exchange failed", err); toast(t("chat.sso_failed")); return null; })
-        .finally(() => { stripMatrixParams(); matrixExchange = null; });
+        .catch((err) => {
+          console.error("Matrix SSO exchange failed", err);
+          toast(t("chat.sso_failed"));
+          // let the next "Sign in" in this tab try again (see adoptSignIn)
+          try { sessionStorage.removeItem("ls_adopt"); } catch (_) { /* unavailable */ }
+          ctx.matrixPending = false;
+          document.dispatchEvent(new CustomEvent("ls:matrix", { detail: null }));
+          return null;
+        })
+        .finally(() => { ctx.matrixPending = false; stripMatrixParams(); matrixExchange = null; });
     } else if (p.has("mx_sso") || p.has("loginToken")) {
       stripMatrixParams();
     }
@@ -406,6 +474,21 @@
     window.location.assign(url);
     return new Promise(() => {}); // page unloads — never resolves in this context
   }
+
+  // Arriving from the identity provider (?from=auth: the launch URL of the
+  // community application) means the member has just signed in there. Carry
+  // that into the app right away — one silent SSO bounce — so the shell knows
+  // who they are without them having to open Chat and press Connect.
+  (function adoptSignIn() {
+    const u = new URL(location.href);
+    if (u.searchParams.get("from") !== "auth") return;
+    u.searchParams.delete("from");
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+    if (ctx.matrix || u.searchParams.has("loginToken")) return;
+    let tried = false;
+    try { tried = sessionStorage.getItem("ls_adopt") === "1"; sessionStorage.setItem("ls_adopt", "1"); } catch (_) { tried = true; }
+    if (!tried) connectMatrix();
+  })();
 
   /* ---- panel mount / unmount ------------------------------------------------ */
   function panelParts(name) {
@@ -610,30 +693,83 @@
     }
     liveTimer = setTimeout(pollLive, delay);
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollLive(); });
+  if (FEAT_LIVE) document.addEventListener("visibilitychange", () => { if (!document.hidden) pollLive(); });
 
   /* =========================================================================
-     Activity feed — skeletons melt into placeholder items (until a real
-     activity API lands).
+     "What's happening" — the latest messages of the community room, read with
+     the member's own Matrix session. No session / no room / nothing to show
+     => the section stays hidden. Never invents activity.
      ========================================================================= */
-  const ACT_ICONS = ["i-user", "i-learn", "i-live", "i-chat"];
-  function hydrateActivity() {
+  const ACTIVITY_MAX = 4;
+  let activitySeq = 0;
+  const relFmt = (() => {
+    try { return new Intl.RelativeTimeFormat(lang, { numeric: "auto", style: "short" }); }
+    catch (_) { return null; }
+  })();
+  function relTime(ts) {
+    const s = Math.round((ts - Date.now()) / 1000);
+    const a = Math.abs(s);
+    if (!relFmt) return new Date(ts).toLocaleDateString(lang);
+    if (a < 60) return relFmt.format(0, "minute");
+    if (a < 3600) return relFmt.format(Math.round(s / 60), "minute");
+    if (a < 86400) return relFmt.format(Math.round(s / 3600), "hour");
+    if (a < 7 * 86400) return relFmt.format(Math.round(s / 86400), "day");
+    return new Date(ts).toLocaleDateString(lang, { month: "short", day: "numeric" });
+  }
+
+  async function loadActivity() {
+    const sec = $("#activitySection");
     const box = $("#activity");
-    if (!box) return;
-    setTimeout(() => {
-      box.innerHTML = "";
-      for (let i = 1; i <= 4; i++) {
-        const row = document.createElement("div");
+    if (!sec || !box) return;
+    const seq = ++activitySeq;
+    const m = ctx.matrix;
+    if (!m || !m.room) { sec.hidden = true; box.replaceChildren(); return; }
+    try {
+      const filter = encodeURIComponent(JSON.stringify({ types: ["m.room.message"], lazy_load_members: true }));
+      const res = await fetch(
+        `${m.baseUrl}/_matrix/client/v3/rooms/${encodeURIComponent(m.room)}/messages?dir=b&limit=20&filter=${filter}`,
+        { headers: { Authorization: "Bearer " + m.token }, cache: "no-store" });
+      if (seq !== activitySeq) return;
+      if (await isAuthFailure(res)) { clearMatrixSession(); return; }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (seq !== activitySeq) return;
+      const names = new Map();
+      (data.state || []).forEach((ev) => {
+        if (ev.type === "m.room.member" && ev.content && ev.content.displayname) names.set(ev.state_key, ev.content.displayname);
+      });
+      const msgs = (data.chunk || []).filter((ev) =>
+        ev.type === "m.room.message" && ev.content && typeof ev.content.body === "string" && ev.content.body.trim() &&
+        !(ev.content["m.relates_to"] && ev.content["m.relates_to"].rel_type === "m.replace")
+      ).slice(0, ACTIVITY_MAX);
+      if (!msgs.length) { sec.hidden = true; box.replaceChildren(); return; }
+      const rows = msgs.map((ev, i) => {
+        const who = names.get(ev.sender) || mxLocalpart(ev.sender);
+        const row = document.createElement("a");
         row.className = "activity-item is-in";
-        row.style.animationDelay = `${(i - 1) * 70}ms`;
+        row.href = "#/chat";
+        row.style.animationDelay = `${i * 70}ms`;
         row.innerHTML =
-          `<span class="activity-dot"><svg class="ico" aria-hidden="true"><use href="#${ACT_ICONS[i - 1]}"/></svg></span>` +
-          `<span class="activity-text"></span><span class="activity-time"></span>`;
-        $(".activity-text", row).textContent = t("act." + i);
-        $(".activity-time", row).textContent = t("act.t" + i);
-        box.appendChild(row);
-      }
-    }, 900);
+          `<span class="activity-dot" aria-hidden="true"></span>` +
+          `<span class="activity-text"><b class="activity-who"></b> <span class="activity-body"></span></span>` +
+          `<time class="activity-time"></time>`;
+        $(".activity-dot", row).textContent = (who[0] || "?").toUpperCase();
+        $(".activity-who", row).textContent = who;
+        $(".activity-body", row).textContent = ev.content.body.replace(/\s+/g, " ").trim();
+        const ts = ev.origin_server_ts || Date.now();
+        const time = $(".activity-time", row);
+        time.dateTime = new Date(ts).toISOString();
+        time.textContent = relTime(ts);
+        return row;
+      });
+      box.replaceChildren(...rows);
+      sec.hidden = false;
+    } catch (err) {
+      if (seq !== activitySeq) return;
+      console.warn("Community activity unavailable:", err && err.message);
+      sec.hidden = true;
+      box.replaceChildren();
+    }
   }
 
   /* =========================================================================
@@ -654,10 +790,12 @@
     e.preventDefault();
     deferredPrompt = e;
     if (installBtn && !isStandalone()) installBtn.hidden = false;
+    updateAccountUI();
   });
   window.addEventListener("appinstalled", () => {
     deferredPrompt = null;
     if (installBtn) installBtn.hidden = true;
+    updateAccountUI();
     toast(t("install.done"));
   });
 
@@ -701,10 +839,8 @@
       label: t("nav." + v), icon: "i-" + (v === "home" ? "home" : v),
       hint: t("search.hint_view"), go: () => { location.hash = "#/" + v; }
     }));
-    items.push({
-      label: t("search.account"), icon: "i-user", hint: t("search.hint_link"),
-      go: () => window.open(LS.urls.auth, "_blank", "noopener")
-    });
+    if (ctx.user) items.push({ label: t("account.sign_out"), icon: "i-logout", hint: "", go: signOut });
+    else items.push({ label: t("account.sign_in"), icon: "i-user", hint: "", go: () => location.assign(signInUrl()) });
     if (!installBtn.hidden) {
       items.push({ label: t("search.install"), icon: "i-install", hint: "", go: () => installBtn.click() });
     }
@@ -778,11 +914,123 @@
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette.hidden ? openPalette() : closePalette(); }
     else if (e.key === "/" && palette.hidden && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); openPalette(); }
     else if (e.key === "Escape") {
+      if (acctMenu && !acctMenu.hidden) closeAccountMenu(true);
       if (overlay && !overlay.hidden) closeOverlay();
       if (!palette.hidden) closePalette();
       if (iosSheet && !iosSheet.hidden) openIosSheet(false);
     }
   });
+
+  /* =========================================================================
+     Account menu — who is signed in (from the Matrix session), Sign in /
+     Sign out, and Install on narrow screens. Keyboard: Enter/Space/ArrowDown
+     open, arrows move, Esc closes; outside click closes.
+     ========================================================================= */
+  const acctBtn = $("#accountBtn");
+  const acctMenu = $("#accountMenu");
+
+  function updateAccountUI() {
+    if (!acctMenu) return;
+    const u = ctx.user;
+    const who = $("#accountWho");
+    const handle = $("#accountHandle");
+    const initial = $("#accountInitial");
+    const signIn = $("#accountSignIn");
+    const signOutBtn = $("#accountSignOut");
+    const install = $("#accountInstall");
+    if (who) who.hidden = !u;
+    if (handle) { handle.textContent = u ? "@" + u.displayName : ""; handle.title = u ? u.id : ""; }
+    if (signIn) { signIn.hidden = !!u; signIn.href = signInUrl(); }
+    if (signOutBtn) signOutBtn.hidden = !u;
+    if (install) install.hidden = !installBtn || installBtn.hidden;
+    if (acctBtn) {
+      acctBtn.classList.toggle("has-initial", !!u);
+      if (initial) { initial.hidden = !u; initial.textContent = u ? (u.displayName[0] || "?").toUpperCase() : ""; }
+      acctBtn.setAttribute("aria-label", u ? `${t("topbar.account")}: @${u.displayName}` : t("topbar.account"));
+    }
+  }
+
+  const acctItems = () => $$(".acct-item", acctMenu).filter((el) => !el.hidden && el.getClientRects().length);
+
+  function openAccountMenu(focusFirst) {
+    if (!acctMenu) return;
+    updateAccountUI();
+    acctMenu.hidden = false;
+    acctBtn.setAttribute("aria-expanded", "true");
+    if (focusFirst) { const first = acctItems()[0]; if (first) first.focus(); }
+  }
+  function closeAccountMenu(restoreFocus) {
+    if (!acctMenu || acctMenu.hidden) return;
+    acctMenu.hidden = true;
+    acctBtn.setAttribute("aria-expanded", "false");
+    if (restoreFocus) acctBtn.focus();
+  }
+
+  if (acctBtn && acctMenu) {
+    // detail === 0 => keyboard-activated click: move focus into the menu
+    acctBtn.addEventListener("click", (e) => {
+      if (acctMenu.hidden) openAccountMenu(e.detail === 0); else closeAccountMenu(false);
+    });
+    acctBtn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        openAccountMenu(false);
+        const items = acctItems();
+        const it = e.key === "ArrowUp" ? items[items.length - 1] : items[0];
+        if (it) it.focus();
+      }
+    });
+    acctMenu.addEventListener("keydown", (e) => {
+      const items = acctItems();
+      const i = items.indexOf(document.activeElement);
+      if (e.key === "ArrowDown") { e.preventDefault(); (items[(i + 1) % items.length] || items[0]).focus(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); (items[(i - 1 + items.length) % items.length] || items[0]).focus(); }
+      else if (e.key === "Home") { e.preventDefault(); if (items[0]) items[0].focus(); }
+      else if (e.key === "End") { e.preventDefault(); if (items.length) items[items.length - 1].focus(); }
+      else if (e.key === "Tab") closeAccountMenu(false);
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (!acctMenu.hidden && !e.target.closest(".acct")) closeAccountMenu(false);
+    });
+    const so = $("#accountSignOut");
+    if (so) so.addEventListener("click", signOut);
+    const inst = $("#accountInstall");
+    if (inst) inst.addEventListener("click", () => { closeAccountMenu(false); if (installBtn) installBtn.click(); });
+  }
+
+  // Sign out is one action for the whole community account: end this shell's
+  // Matrix device session, the classroom session, the web chat client's
+  // session (it lives on its own origin, so the browser hops through its
+  // sign-out page) and finally the identity-provider session.
+  let signingOut = false;
+  const timed = (url, opts, ms) => {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), ms);
+    return fetch(url, Object.assign({ signal: ac.signal }, opts))
+      .catch(() => null).then((r) => { clearTimeout(timer); return r; });
+  };
+  async function signOut() {
+    if (signingOut) return;
+    signingOut = true;
+    const btn = $("#accountSignOut");
+    if (btn) { btn.disabled = true; const l = $("span", btn); if (l) l.textContent = t("account.signing_out"); }
+    try { sessionStorage.removeItem("ls_adopt"); } catch (_) { /* unavailable */ }
+    const s = loadMatrixSession();
+    const jobs = [];
+    if (s) {
+      jobs.push(timed(matrixBase() + "/_matrix/client/v3/logout", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + s.access_token, "Content-Type": "application/json" },
+        body: "{}",
+      }, 6000));
+    }
+    await Promise.all(jobs);
+    try { localStorage.removeItem(MX_KEY); } catch (_) { /* private mode */ }
+    // Hop chain: classroom -> web chat -> identity provider. Each hop ends its
+    // own session and follows ?next= (only within this community's domain).
+    const viaChat = svcBase("chat") + "/public/signout.html?next=" + encodeURIComponent(signOutUrl());
+    location.assign(svcBase("learn") + "/api/method/lms.ls_signout.run?next=" + encodeURIComponent(viaChat));
+  }
 
   /* =========================================================================
      Toast + bell + connectivity
@@ -820,7 +1068,7 @@
   const kbd = $(".searchbox-kbd");
   if (kbd && !/mac|iphone|ipad|ipod/i.test(navigator.platform || "")) kbd.textContent = "Ctrl K";
   updateGreeting();
-  setInterval(updateGreeting, 60_000);
+  updateAccountUI();
   if (!LS.poweredBy) {
     const pb = $("#poweredBy");
     if (pb) pb.hidden = true;
@@ -831,6 +1079,5 @@
   const go = new URLSearchParams(location.search).get("go");
   if (go && VIEWS.includes(go) && !location.hash) location.hash = "#/" + go;
   route();
-  hydrateActivity();
-  pollLive();
+  if (FEAT_LIVE) pollLive();
 })();

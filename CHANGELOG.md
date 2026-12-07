@@ -27,6 +27,35 @@ Bring-up gaps found while redeploying libresynergy.org on a fresh data dir.
   example, and `jitsi.env.example` carries the JWT settings `AUTH_TYPE=jwt`
   needs.
 
+- **Sign-up and sign-in work end to end** (found by walking the platform as a
+  member and as an owner):
+  - the landing's email form goes straight to the code step: the handle is
+    derived from the address, an address that is already a member is sent to
+    sign-in, and nobody retypes their email;
+  - members no longer hit "Permission denied – Interface can only be accessed
+    by internal users" after signing up: the brand has a default application
+    (`community`, the app shell) and the first account is actually promoted to
+    admin;
+  - `compose/auth/` builds authentik 2025.2.3 with two upstream fixes: codes
+    starting with `0` were refused ("Code does not match", one signup in ten),
+    and signing in through `/application/launch/<slug>/` ended on "No variant
+    of ChallengeTypes exists";
+  - accounts get a display name (an empty one made the classroom's first
+    login spin for minutes), sessions last 30 days.
+- **The app knows who you are.** Arriving from the identity provider the shell
+  adopts the session by itself (no "Connect" step), has an account menu, and
+  its "Sign in" works whether or not a session already exists.
+- **Sign out signs out of everything**: app, classroom
+  (`lms.ls_signout.run`), web chat (`/public/signout.html`) and the identity
+  provider, in one chain. Before, chat and classroom stayed signed in.
+- **Classroom**: login page has its CSS again (asset index merged in the
+  image) and a single community sign-in button; the desk opens instead of
+  Frappe's setup wizard; CORS for the app shell.
+- **Meetings**: host login no longer fails with "Missing Access Token Hash".
+- **App shell**: served with `/brand` and `/app` from the www root (it rendered
+  unstyled), no horizontal overflow on phones, real activity feed, Live hidden
+  when the stream profile is off.
+
 ### Added
 
 - **One login for every app**: `compose/blueprints/10-community-apps.yaml`
@@ -52,6 +81,17 @@ Bring-up gaps found while redeploying libresynergy.org on a fresh data dir.
   (uid 1000) cannot write there until they are chowned.
 - The app host must also serve `/brand/*` and `/app/*` from the www root; the
   stock `{$LS_APP}` block roots at `www/app` and leaves the shell unstyled.
+
+### Operator notes
+
+- `scripts/sync-owners.py` gives every member of "authentik Admins" owner
+  rights in chat (power level 100) and in the classroom (creator roles). Run
+  it after promoting someone.
+- Every sign-in costs two Matrix logins (app + web chat) and a household or
+  classroom shares one address: raise Synapse's `rc_login` (for example
+  `address: {per_second: 0.5, burst_count: 30}`) before inviting groups.
+- authentik is still 2025.2.3 with patches; moving to a current release is the
+  right follow-up and lets `compose/auth/` go away.
 
 ## [1.4.0] — 2026-07-13
 

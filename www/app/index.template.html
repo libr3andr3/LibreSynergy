@@ -31,6 +31,42 @@
   <link rel="stylesheet" href="/brand/system.css">
   <link rel="stylesheet" href="/brand/tokens.css">
   <link rel="stylesheet" href="/app/shell.css">
+
+  <!-- Operator config (placeholders baked by apply-branding.sh; shell.js reads
+       window.LS). Lives in <head> so feature flags apply before first paint. -->
+  <script>
+    window.LS = {
+      brand: "__LS_BRAND_NAME__",
+      tagline: "__LS_BRAND_TAGLINE__",
+      poweredBy: "__LS_POWERED_BY__",
+      domain: "__LS_BASE_DOMAIN__",
+      urls: {
+        app:     "https://__LS_APP__",
+        chat:    "https://__LS_CHAT__",
+        learn:   "https://__LS_LEARN__",
+        meet:    "https://__LS_MEET__",
+        live:    "https://__LS_LIVE__",
+        auth:    "https://__LS_AUTH__",
+        matrix:  "https://__LS_MATRIX__"
+      },
+      // Optional services. Live (OwnCast) is off on this install: operators flip
+      // live to true once the live profile is enabled and https://__LS_LIVE__
+      // answers. Off = no Live tab, cards, search entry or status polling.
+      features: {
+        live: false
+      },
+      // Matrix (chat) wiring for the native panel + SSO bounce. room may be
+      // empty on a fresh operator — the chat panel then falls back gracefully.
+      // spaceAlias is the community space the "Expand" button opens in the web
+      // client (chat.<domain>/<encoded alias>/).
+      matrix: {
+        room:        "__LS_MATRIX_ROOM__",
+        spaceAlias:  "#community:__LS_MATRIX__",
+        ssoProvider: "oidc-authentik"
+      }
+    };
+    if (window.LS.features && window.LS.features.live) document.documentElement.classList.add("ls-feat-live");
+  </script>
 </head>
 <body class="ls shell-body">
 
@@ -64,6 +100,7 @@
       <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
       <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
       <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M20 9V4h-5M15 20h5v-5M4 15v5h5"/></symbol>
+      <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></symbol>
     </defs>
   </svg>
 
@@ -89,9 +126,32 @@
         <svg class="ico" aria-hidden="true"><use href="#i-bell"/></svg>
         <span class="iconbtn-dot" id="bellDot" hidden></span>
       </button>
-      <a class="iconbtn avatar" href="https://__LS_AUTH__" target="_blank" rel="noopener" data-i18n-aria="topbar.account" aria-label="Account">
-        <svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>
-      </a>
+      <div class="acct">
+        <button class="iconbtn avatar" id="accountBtn" type="button" aria-haspopup="menu" aria-expanded="false"
+                aria-controls="accountMenu" data-i18n-aria="topbar.account" aria-label="Account">
+          <svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>
+          <span class="avatar-initial" id="accountInitial" aria-hidden="true" hidden></span>
+        </button>
+        <!-- Account menu: shell.js fills the handle and toggles Sign in / Sign out -->
+        <div class="acct-menu" id="accountMenu" role="menu" aria-labelledby="accountBtn" hidden>
+          <div class="acct-who" id="accountWho" hidden>
+            <span class="acct-who-label" data-i18n="account.signed_in_as">Signed in as</span>
+            <span class="acct-who-handle" id="accountHandle"></span>
+          </div>
+          <button class="acct-item acct-item--install" id="accountInstall" type="button" role="menuitem" hidden>
+            <svg class="ico" aria-hidden="true"><use href="#i-install"/></svg>
+            <span data-i18n="search.install">Install the app</span>
+          </button>
+          <a class="acct-item" id="accountSignIn" role="menuitem" href="https://__LS_AUTH__/application/launch/community/" hidden>
+            <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>
+            <span data-i18n="account.sign_in">Sign in</span>
+          </a>
+          <button class="acct-item" id="accountSignOut" type="button" role="menuitem" hidden>
+            <svg class="ico" aria-hidden="true"><use href="#i-logout"/></svg>
+            <span data-i18n="account.sign_out">Sign out</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -116,7 +176,7 @@
         <svg class="ico" aria-hidden="true"><use href="#i-meet"/></svg>
         <span class="rail-label" data-i18n="nav.meet">Meet</span>
       </a>
-      <a class="rail-link" href="#/live" data-nav="live">
+      <a class="rail-link" href="#/live" data-nav="live" data-feature="live">
         <svg class="ico" aria-hidden="true"><use href="#i-live"/></svg>
         <span class="rail-label" data-i18n="nav.live">Live</span>
         <span class="rail-live-dot" data-live-dot hidden aria-hidden="true"></span>
@@ -133,14 +193,14 @@
       <section class="view is-active" id="view-home" data-view="home">
         <div class="hero glass">
           <div class="hero-copy">
-            <p class="ls-kicker hero-kicker"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> <span data-i18n="home.kicker">Welcome back</span></p>
-            <h1 class="hero-title"><span class="ls-gradient-text" id="greeting" data-greeting>Good evening</span></h1>
+            <p class="ls-kicker hero-kicker"><svg class="ico ico-sm" aria-hidden="true"><use href="#i-spark"/></svg> <span data-i18n="nav.home">Home</span></p>
+            <h1 class="hero-title"><span class="ls-gradient-text hero-greeting" id="greeting" data-greeting>Welcome</span></h1>
             <p class="hero-tagline">__LS_BRAND_TAGLINE__</p>
-            <p class="hero-line ls-muted" data-i18n="home.hero_line">Chat, classes, rooms and live — your whole community, one app.</p>
+            <p class="hero-line ls-muted" data-i18n="home.hero_line" data-i18n-nolive="home.hero_line_nolive">Chat, classes, rooms and live — your whole community, one app.</p>
           </div>
 
-          <!-- LIVE-now card: shell.js polls https://__LS_LIVE__/api/status -->
-          <div class="live-card" id="liveCard" aria-live="polite">
+          <!-- LIVE-now card (only with features.live): shell.js polls https://__LS_LIVE__/api/status -->
+          <div class="live-card" id="liveCard" aria-live="polite" data-feature="live">
             <div class="live-card-head">
               <span class="live-pill" id="livePill" hidden>
                 <span class="ls-dot ls-dot--live"></span> <span data-i18n="live.now">Live now</span>
@@ -181,21 +241,20 @@
             <h3 data-i18n="qa.meet_t">Meet face to face</h3>
             <p class="ls-muted" data-i18n="qa.meet_b">Instant video rooms — no account juggling.</p>
           </a>
-          <a class="qa-card glass" href="#/live">
+          <a class="qa-card glass" href="#/live" data-feature="live">
             <span class="qa-chip qa-chip--live"><svg class="ico" aria-hidden="true"><use href="#i-live"/></svg></span>
             <h3 data-i18n="qa.live_t">Watch the stream</h3>
             <p class="ls-muted" data-i18n="qa.live_b">Live shows, events and drop-ins.</p>
           </a>
         </div>
 
-        <h2 class="section-title" data-i18n="home.activity_title">What’s happening</h2>
-        <div class="activity glass" id="activity">
-          <!-- skeletons; shell.js swaps in placeholder items -->
-          <div class="activity-item is-skel"><span class="skel skel-dot"></span><span class="skel skel-line"></span></div>
-          <div class="activity-item is-skel"><span class="skel skel-dot"></span><span class="skel skel-line" style="width:52%"></span></div>
-          <div class="activity-item is-skel"><span class="skel skel-dot"></span><span class="skel skel-line" style="width:64%"></span></div>
-          <div class="activity-item is-skel"><span class="skel skel-dot"></span><span class="skel skel-line" style="width:45%"></span></div>
-        </div>
+        <!-- Latest messages from the community room. Real data only: shell.js
+             fills this from the member's Matrix session and leaves it hidden
+             when there is no session or nothing to show. -->
+        <section class="activity-section" id="activitySection" aria-labelledby="activityTitle" hidden>
+          <h2 class="section-title" id="activityTitle" data-i18n="home.activity_title">What’s happening</h2>
+          <div class="activity glass" id="activity"></div>
+        </section>
 
         <p class="ls-poweredby shell-powered"><span data-i18n="common.powered_by">Powered by</span> __LS_POWERED_BY__ · <a href="https://__LS_BASE_DOMAIN__" target="_blank" rel="noopener">__LS_BASE_DOMAIN__</a></p>
       </section>
@@ -220,7 +279,7 @@
 
       <!-- ---------- LEARN (native panel — panels/courses.js mounts into [data-panel-root]) ---------- -->
       <section class="view view--panel" id="view-learn" data-view="learn" data-panel="courses"
-               data-module="./panels/courses.js" data-open="https://__LS_LEARN__/lms/courses">
+               data-module="./panels/courses.js" data-open="https://__LS_LEARN__/lms">
         <div class="panelview-bar">
           <span class="qa-chip qa-chip--learn panelview-chip"><svg class="ico" aria-hidden="true"><use href="#i-learn"/></svg></span>
           <h1 class="panelview-title" data-i18n="nav.learn">Learn</h1>
@@ -240,8 +299,9 @@
       <section class="view view--embed" id="view-meet" data-view="meet"
                data-embed="https://__LS_MEET__/"
                data-allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write; speaker-selection">
-        <div class="embed-bar">
-          <h1 class="embed-title" data-i18n="nav.meet">Meet</h1>
+        <div class="panelview-bar embed-bar">
+          <span class="qa-chip qa-chip--meet panelview-chip"><svg class="ico" aria-hidden="true"><use href="#i-meet"/></svg></span>
+          <h1 class="panelview-title" data-i18n="nav.meet">Meet</h1>
           <a class="iconbtn" href="https://__LS_MEET__" target="_blank" rel="noopener" data-i18n-aria="common.new_tab" aria-label="Open in a new tab">
             <svg class="ico" aria-hidden="true"><use href="#i-external"/></svg>
           </a>
@@ -252,7 +312,7 @@
       </section>
 
       <!-- ---------- LIVE (native panel — panels/live.js mounts into [data-panel-root]) ---------- -->
-      <section class="view view--panel" id="view-live" data-view="live" data-panel="live"
+      <section class="view view--panel" id="view-live" data-view="live" data-panel="live" data-feature="live"
                data-module="./panels/live.js" data-open="https://__LS_LIVE__">
         <div class="panelview-bar">
           <span class="qa-chip qa-chip--live panelview-chip"><svg class="ico" aria-hidden="true"><use href="#i-live"/></svg></span>
@@ -279,7 +339,7 @@
     <a class="tab" href="#/chat" data-nav="chat"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span data-i18n="nav.chat">Chat</span></a>
     <a class="tab" href="#/learn" data-nav="learn"><svg class="ico" aria-hidden="true"><use href="#i-learn"/></svg><span data-i18n="nav.learn">Learn</span></a>
     <a class="tab" href="#/meet" data-nav="meet"><svg class="ico" aria-hidden="true"><use href="#i-meet"/></svg><span data-i18n="nav.meet">Meet</span></a>
-    <a class="tab" href="#/live" data-nav="live"><svg class="ico" aria-hidden="true"><use href="#i-live"/></svg><span data-i18n="nav.live">Live</span><span class="rail-live-dot" data-live-dot hidden aria-hidden="true"></span></a>
+    <a class="tab" href="#/live" data-nav="live" data-feature="live"><svg class="ico" aria-hidden="true"><use href="#i-live"/></svg><span data-i18n="nav.live">Live</span><span class="rail-live-dot" data-live-dot hidden aria-hidden="true"></span></a>
   </nav>
 
   <!-- ======================= SEARCH PALETTE ======================= -->
@@ -329,30 +389,6 @@
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <!-- Operator config (placeholders baked by apply-branding.sh; shell.js reads window.LS) -->
-  <script>
-    window.LS = {
-      brand: "__LS_BRAND_NAME__",
-      tagline: "__LS_BRAND_TAGLINE__",
-      poweredBy: "__LS_POWERED_BY__",
-      domain: "__LS_BASE_DOMAIN__",
-      urls: {
-        app:     "https://__LS_APP__",
-        chat:    "https://__LS_CHAT__",
-        learn:   "https://__LS_LEARN__",
-        meet:    "https://__LS_MEET__",
-        live:    "https://__LS_LIVE__",
-        auth:    "https://__LS_AUTH__",
-        matrix:  "https://__LS_MATRIX__"
-      },
-      // Matrix (chat) wiring for the native panel + SSO bounce. room may be
-      // empty on a fresh operator — the chat panel then falls back gracefully.
-      matrix: {
-        room:        "__LS_MATRIX_ROOM__",
-        ssoProvider: "oidc-authentik"
-      }
-    };
-  </script>
   <script src="/app/shell.js" defer></script>
 </body>
 </html>

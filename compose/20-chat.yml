@@ -38,3 +38,6 @@ services:
       - TZ=${LS_TZ:-UTC}
     volumes:
       - ${LS_WWW_DIR}/chat/config.json:/app/config.json:ro
+      # Single sign-out hop: the app sends the browser here so the web client
+      # forgets its own session too (see www/chat/signout.html).
+      - ${LS_WWW_DIR}/chat/signout.html:/usr/share/nginx/html/public/signout.html:ro

@@ -24,7 +24,9 @@ services:
       - ${LS_DATA_DIR}/frappe/redis-queue:/data
 
   app:
-    image: frappe/erpnext:v16
+    # frappe/erpnext + the LMS app, built from compose/learn/ (see Dockerfile).
+    build: ./learn
+    image: ${LS_PROJECT_NAME:-libresynergy}-learn:v16
     restart: unless-stopped
     ports:
       - "127.0.0.1:8100:8000"  # proven loopback port map — do not renumber
@@ -38,22 +40,5 @@ services:
     depends_on:
       - redis-cache
       - redis-queue
-    # First boot: create the ${LS_LEARN} site (sqlite) and install the LMS app.
-    # Later boots: skip straight to serving.
-    # ${LS_LEARN} is interpolated by compose at deploy time; $$ADMIN_PASSWORD is
-    # escaped so it resolves inside the container from frappe.env.
-    # List + literal block ("|") keeps the script's newlines — a folded scalar
-    # would collapse it into one unparseable shell line.
-    entrypoint:
-      - bash
-      - -c
-      - |
-        set -e
-        cd /home/frappe/frappe-bench
-        if [ ! -f "sites/${LS_LEARN}/site_config.json" ]; then
-          bench new-site ${LS_LEARN} --admin-password "$$ADMIN_PASSWORD" --db-type sqlite --force
-          bench get-app lms --branch main https://github.com/frappe/lms 2>/dev/null || bench get-app lms https://github.com/frappe/lms
-          bench --site ${LS_LEARN} install-app lms
-        fi
-        bench set-config -g developer_mode 0 2>/dev/null || true
-        bench serve --port 8000
+    # Boot logic lives in compose/learn/entrypoint.sh: seed the volume, create
+    # the site + install the LMS on first boot, then serve with gunicorn.

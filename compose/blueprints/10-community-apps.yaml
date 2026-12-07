@@ -1,0 +1,138 @@
+# ============================================================================
+#  LibreSynergy — one login for every space (applied automatically on boot).
+#
+#  Creates an OAuth2/OIDC provider + application for each bundled app, so the
+#  account made in the community-signup flow opens chat, classroom and meetings:
+#    • matrix  → Synapse           (https://<LS_MATRIX>/_synapse/client/oidc/callback)
+#    • learn   → Frappe LMS        (social login key "authentik")
+#    • jitsi   → jitsi-openid      (https://meet-auth.<LS_BASE_DOMAIN>/callback)
+#
+#  Hostnames and client secrets come from the environment of the authentik
+#  containers (libresynergy.env via compose, secrets/auth-secrets.env), never
+#  from this file.
+# ============================================================================
+version: 1
+metadata:
+  name: libresynergy-community-apps
+  labels:
+    blueprints.goauthentik.io/instantiate: "true"
+entries:
+- model: authentik_blueprints.metaapplyblueprint
+  attrs:
+    identifiers:
+      name: Default - Provider authorization flow (implicit consent)
+    required: true
+- model: authentik_blueprints.metaapplyblueprint
+  attrs:
+    identifiers:
+      name: Default - Provider invalidation flow
+    required: true
+- model: authentik_blueprints.metaapplyblueprint
+  attrs:
+    identifiers:
+      name: System - OAuth2 Provider - Scopes
+    required: true
+
+# ---- chat (Matrix Synapse) ---------------------------------------------------
+- model: authentik_providers_oauth2.oauth2provider
+  id: provider-matrix
+  identifiers:
+    name: matrix
+  attrs:
+    client_type: confidential
+    client_id: matrix
+    client_secret: !Env LS_OIDC_MATRIX_SECRET
+    authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+    invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+    signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+    sub_mode: user_username
+    include_claims_in_id_token: true
+    access_token_validity: hours=1
+    redirect_uris:
+      - matching_mode: strict
+        url: !Format ["https://%s/_synapse/client/oidc/callback", !Env LS_MATRIX]
+    property_mappings:
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+- model: authentik_core.application
+  identifiers:
+    slug: matrix
+  attrs:
+    name: Chat
+    provider: !KeyOf provider-matrix
+    meta_launch_url: !Format ["https://%s/", !Env LS_CHAT]
+    meta_description: Rooms and direct messages
+    policy_engine_mode: any
+
+# ---- classroom (Frappe LMS) --------------------------------------------------
+- model: authentik_providers_oauth2.oauth2provider
+  id: provider-learn
+  identifiers:
+    name: learn
+  attrs:
+    client_type: confidential
+    client_id: learn
+    client_secret: !Env LS_OIDC_LEARN_SECRET
+    authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+    invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+    signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+    sub_mode: user_email
+    include_claims_in_id_token: true
+    redirect_uris:
+      - matching_mode: strict
+        url: !Format ["https://%s/api/method/frappe.integrations.oauth2_logins.custom/authentik", !Env LS_LEARN]
+    property_mappings:
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+- model: authentik_core.application
+  identifiers:
+    slug: learn
+  attrs:
+    name: Classroom
+    provider: !KeyOf provider-learn
+    meta_launch_url: !Format ["https://%s/lms", !Env LS_LEARN]
+    meta_description: Courses, lessons and quizzes
+    policy_engine_mode: any
+
+# ---- meetings (Jitsi, via the jitsi-openid adapter) --------------------------
+- model: authentik_providers_oauth2.oauth2provider
+  id: provider-jitsi
+  identifiers:
+    name: jitsi
+  attrs:
+    client_type: confidential
+    client_id: jitsi
+    client_secret: !Env LS_OIDC_JITSI_SECRET
+    authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+    invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+    signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
+    sub_mode: user_username
+    include_claims_in_id_token: true
+    redirect_uris:
+      - matching_mode: strict
+        url: !Format ["https://meet-auth.%s/callback", !Env LS_BASE_DOMAIN]
+    property_mappings:
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
+      - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+- model: authentik_core.application
+  identifiers:
+    slug: jitsi
+  attrs:
+    name: Meetings
+    provider: !KeyOf provider-jitsi
+    meta_launch_url: !Format ["https://%s/", !Env LS_MEET]
+    meta_description: Webinars and video rooms
+    policy_engine_mode: any
+
+# ---- brand: the login everyone passes through carries the community's name ---
+- model: authentik_brands.brand
+  identifiers:
+    domain: authentik-default
+  attrs:
+    default: true            # every hostname of this install resolves to this brand
+    branding_title: !Env LS_BRAND_NAME
+    branding_logo: !Format ["https://%s/brand/logo.svg", !Env LS_BASE_DOMAIN]
+    branding_favicon: !Format ["https://%s/brand/favicon.ico", !Env LS_BASE_DOMAIN]

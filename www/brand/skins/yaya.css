@@ -1,0 +1,95 @@
+
+/* ============================================================================
+   Operator skin — apply-branding.sh appends www/brand/skin.css (when present)
+   to the generated tokens.css. To use this one:
+       cp www/brand/skins/yaya.css www/brand/skin.css && ./bin/ls brand
+   and set LS_COLOR_INK="#06281C", LS_COLOR_BRAND="#17805A",
+   LS_COLOR_ACCENT="#D3DBD6" in libresynergy.env.
+   This one is the Yaya house style: a single deep
+   green, like a watch dial; brushed silver as the only accent, never as a
+   ground; Syne for headlines, Atkinson Hyperlegible Next for reading.
+   Dark only, on purpose — the :not(#…) lifts these tokens above system.css's
+   light-mode fallbacks so the metal never lands on a white page.
+   ============================================================================ */
+@font-face{font-family:"Syne";src:url("/brand/fonts/syne-var-latin.woff2") format("woff2");font-weight:400 800;font-display:swap}
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url("/brand/fonts/atkinson-next-var-latin.woff2") format("woff2");font-weight:200 800;font-display:swap}
+
+:root:not(#ls-skin){
+  color-scheme:dark;
+  --ls-ink:#06281C; --ls-surface:#0A3324; --ls-surface-2:#0D3D2B; --ls-surface-3:#124A35;
+  --ls-line:#1A4635; --ls-line-2:#2C5C4A;
+  --ls-text:#E8EDE9; --ls-muted:#9FB2A8; --ls-faint:#7A9186;
+  --ls-brand:#D3DBD6; --ls-brand-strong:#F7F9F8; --ls-gold:#EEF2F0;
+  --ls-ok:#6FE0A8; --ls-warn:#E2B13C; --ls-danger:#FF6B5E;
+  --ls-metal:linear-gradient(135deg,#F7F9F8 0%,#A9B5AF 45%,#EEF2F0 60%,#77857E 100%);
+  --ls-gradient:var(--ls-metal);
+  --ls-glow:radial-gradient(900px 460px at 30% -12%,rgba(23,105,75,.55),transparent);
+  --ls-ring:0 0 0 3px rgba(211,219,214,.42);
+  --ls-sh-1:0 1px 3px rgba(1,12,8,.5); --ls-sh-2:0 12px 34px rgba(1,12,8,.55); --ls-sh-3:0 30px 60px -20px rgba(0,0,0,.65);
+  --ls-display-font:"Syne","Atkinson Hyperlegible Next",system-ui,sans-serif;
+  --ls-font:"Atkinson Hyperlegible Next",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ls-fs-2:16px; --ls-lh:1.55;
+  --ls-r:14px; --ls-r-lg:20px; --ls-r-xl:28px;
+  /* the one green, lit from inside: used for every ambient glow */
+  --ls-dial:#17694B;
+  --sh-glow-brand:color-mix(in srgb,var(--ls-dial) 90%,transparent);
+  --sh-glow-gold:color-mix(in srgb,var(--ls-brand) 16%,transparent);
+}
+
+/* ---- type: Syne speaks, Atkinson reads ------------------------------------ */
+.ls h1,.ls h2,.ls h3,.ls h4,.ls-display,.ln-display,.ln-h2,.ln-brand,.ls-btn,.ls-kicker,
+.ln-eyebrow,.ln-stat dt,.ln-marquee-track,.ls-lang a,.ls-badge,.ln-card-go,
+.brand-name,.rail-link,.tab,.qa-card h3,.crs-btn,.sheet h2,.palette-item{
+  font-family:var(--ls-display-font)}
+:root body.ls .ln-display{font-size:clamp(1.85rem,5.4vw,4.7rem);font-weight:800;letter-spacing:-.045em;line-height:1}
+:root body.ls .ln-final-title{font-size:clamp(1.8rem,4.6vw,3.8rem)}
+/* Syne runs wide: on phones the language pills give way (the page already follows the browser language) */
+@media (max-width:520px){:root .ln-nav .ls-lang{display:none} :root .ln-brand{font-size:var(--ls-fs-3)}}
+body.ls .ln-h2{font-weight:700;letter-spacing:-.03em;line-height:1.02}
+.ls h1,.ls h2,.ls h3{font-weight:700;letter-spacing:-.03em}
+.ls-display{font-weight:800}
+.ls-kicker,body.ls .ln-eyebrow{color:var(--ls-muted);letter-spacing:.22em}
+body.ls .ln-lede{font-size:clamp(1.06rem,1.5vw,1.25rem);line-height:1.5}
+
+/* ---- metal: buttons are coins, not rectangles ------------------------------ */
+.ls-btn{border-radius:var(--ls-r-full);letter-spacing:-.01em}
+.ls-btn--brand,body.ls a.ls-btn--brand,.crs-btn--brand{background:var(--ls-metal);color:var(--ls-ink)}
+.ls-btn--brand:hover{filter:none;transform:translateY(-2px)}
+.ls-btn--solid,.ls-btn--gold{background:var(--ls-brand);color:var(--ls-ink)}
+.ls-btn--ghost{border-color:var(--ls-line-2)}
+.ls-btn--ghost:hover{border-color:var(--ls-brand)}
+/* everything that used to print white on the brand colour now prints the green */
+body.ls .ln-skip,.skip-link,.ls-toast,.ls-lang a[aria-current="true"],.ls-lang a.is-active,
+.qa-chip,.lsc-room-glyph,.crs-badge--price{color:var(--ls-ink)}
+.ls-lang a[aria-current="true"],.ls-lang a.is-active{background:var(--ls-metal)}
+.qa-chip{background:var(--ls-metal);box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}
+.ln-join-btn,.lsc-room-glyph{box-shadow:0 14px 30px -14px rgba(0,0,0,.7)}
+.ls a{color:var(--ls-text)}
+/* prose links only: a steel hairline under the words */
+body.ls .ln-lede a,body.ls .ln-sub a,body.ls .ln-fineprint a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;
+  text-decoration-color:color-mix(in srgb,var(--ls-brand) 55%,transparent)}
+body.ls ::selection{background:color-mix(in srgb,var(--ls-dial) 80%,transparent);color:#fff}
+
+/* ---- ambient light: green from within, a single sheen of silver ------------ */
+:root .ln-blob--a{background:radial-gradient(circle at 35% 35%,color-mix(in srgb,var(--ls-dial) 95%,transparent),transparent 68%)}
+:root .ln-blob--b{background:radial-gradient(circle at 60% 40%,color-mix(in srgb,var(--ls-brand) 20%,transparent),transparent 66%)}
+:root .ln-blob--c{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,#0F4A35 90%,transparent),transparent 70%)}
+:root .mesh-blob--deep{background:radial-gradient(circle at 50% 50%,color-mix(in srgb,#0F4A35 90%,transparent),transparent 70%)}
+:root .ln-ring{opacity:.6;background:conic-gradient(from 0deg,
+  color-mix(in srgb,var(--ls-dial) 85%,transparent),
+  color-mix(in srgb,var(--ls-brand) 30%,transparent),
+  transparent 42%,
+  color-mix(in srgb,var(--ls-dial) 85%,transparent))}
+:root .ln-final{background:#031710}
+:root .ln-footer{background:#031710}
+
+/* ---- surfaces: hairlines of steel, depth instead of colour ----------------- */
+:root .ln-pillar,:root .ln-card,:root .ls-card,:root .qa-card{border-color:color-mix(in srgb,var(--ls-brand) 16%,transparent)}
+:root .ln-pillar:hover,:root .ln-card:hover,:root .qa-card:hover{border-color:color-mix(in srgb,var(--ls-brand) 55%,transparent)}
+:root .ln-card-icon{border-radius:50%;color:var(--ls-brand);
+  background:radial-gradient(circle at 50% 40%,var(--ls-dial),#0B3B2A 60%,#041C13);
+  border-color:color-mix(in srgb,var(--ls-brand) 45%,transparent)}
+:root .ls-nav{border-bottom-color:color-mix(in srgb,var(--ls-brand) 12%,transparent)}
+:root .ls-input,:root .ls-textarea,:root .ls-select{border-radius:var(--ls-r-full);background:color-mix(in srgb,#031710 70%,transparent)}
+:root .ls-textarea{border-radius:var(--ls-r-lg)}
+:root .ls-badge--gold{border-color:var(--ls-line-2);background:var(--ls-surface)}

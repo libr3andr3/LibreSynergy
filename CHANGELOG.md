@@ -4,6 +4,55 @@ All notable changes to LibreSynergy are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Bring-up gaps found while redeploying libresynergy.org on a fresh data dir.
+
+### Fixed
+
+- **authentik pinned to 2025.2.3.** The `2025.2.4` tag on ghcr.io is a
+  single-arch arm64 manifest; on amd64 nodes it pulled and crash-looped with
+  `exec format error`.
+- **Classroom survives a recreate.** The LMS app was fetched at first boot
+  into the container layer, so it vanished on every `up --force-recreate`
+  (and its frontend build failed without `socketio_port` and the `payments`
+  app). `compose/learn/` now builds an image with the LMS baked in; the
+  entrypoint seeds an empty sites volume, installs on first boot and serves
+  with gunicorn instead of the werkzeug dev server (no debugger on a public
+  host).
+- **Identity blueprint re-applies cleanly.** The two expression policies were
+  identified by pk, which authentik does not pin, so every re-apply failed with
+  "Policy with this name already exists". They are now matched by name.
+- `ls config` no longer fails on a fresh checkout: `jitsi-openid.env` has an
+  example, and `jitsi.env.example` carries the JWT settings `AUTH_TYPE=jwt`
+  needs.
+
+### Added
+
+- **One login for every app**: `compose/blueprints/10-community-apps.yaml`
+  creates the OAuth2 providers + applications for Matrix, the classroom and
+  Jitsi, and sets the brand title/logo on the login screen. Client secrets
+  come from `auth-secrets.env` (`LS_OIDC_*`).
+- **Operator skins**: `apply-branding.sh` appends `www/brand/skin.css` (when
+  present) to the generated `tokens.css` — fonts, surfaces and component
+  tweaks beyond the three palette colours. `www/brand/skins/yaya.css` is the
+  first one (Syne + Atkinson Hyperlegible Next, both OFL, in `www/brand/fonts`).
+- `scripts/seed-community-chat.py` and `scripts/seed-classroom.sh`: optional
+  starter content (a community space with five rooms and pinned guidance; a
+  "Run your own community" course) plus the classroom's SSO key.
+- `LS_SMTP_ALIAS_HOST` / `LS_SMTP_ALIAS_IP`: pin the SMTP hostname to a local
+  hop when the mail server is only reachable from the node itself.
+
+### Known gaps (not yet scripted)
+
+- Synapse still needs a generated `homeserver.yaml`, the community-bot
+  appservice registration (with a user and alias namespace) and the
+  `oidc_providers` block by hand.
+- `data/authentik/{media,certs}` are created root-owned by Docker; authentik
+  (uid 1000) cannot write there until they are chowned.
+- The app host must also serve `/brand/*` and `/app/*` from the www root; the
+  stock `{$LS_APP}` block roots at `www/app` and leaves the shell unstyled.
+
 ## [1.4.0] — 2026-07-13
 
 Community is free — premium tier removed.

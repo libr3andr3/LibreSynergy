@@ -114,6 +114,11 @@ TOKENS_CSS="/* ${LS_BRAND_NAME} brand tokens — powered by ${LS_POWERED_BY}. Ge
   --ls-gradient:linear-gradient(135deg,${LS_COLOR_BRAND} 0%,${LS_COLOR_ACCENT} 100%);
 }
 "
+# Optional operator skin: www/brand/skin.css (fonts, surfaces, component tweaks)
+# is appended verbatim, so one generated file still carries the whole brand.
+if [ -f "$BRAND_DIR/skin.css" ]; then
+  TOKENS_CSS+="$(cat "$BRAND_DIR/skin.css")"$'\n'
+fi
 say "tokens.css → $BRAND_DIR/tokens.css ($(write_if_changed "$BRAND_DIR/tokens.css" "$TOKENS_CSS"))"
 
 # ---- 2) Render *.template.* files under www/ ---------------------------------

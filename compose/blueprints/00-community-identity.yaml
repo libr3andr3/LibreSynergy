@@ -69,10 +69,10 @@ entries:
     type: email
   state: present
 - model: authentik_policies_expression.expressionpolicy
+  id: policy-username
   identifiers:
-    pk: 185a1329-7ae3-490d-ab65-b0102128d11f
+    name: username-matrix-safe   # policies are matched by name: their pk cannot be pinned, so a pk identifier broke re-applies
   attrs:
-    name: username-matrix-safe
     expression: |
       import re
       u = (request.context.get('prompt_data') or {}).get('username') or ''
@@ -85,10 +85,10 @@ entries:
 # Counts every active internal user except authentik's built-ins; if the user
 # just written by this flow is the only one, they join "authentik Admins".
 - model: authentik_policies_expression.expressionpolicy
+  id: policy-first-admin
   identifiers:
-    pk: 338c8253-ef94-4d95-9d8b-bf4dbcf351f6
+    name: first-user-becomes-admin   # policies are matched by name: their pk cannot be pinned, so a pk identifier broke re-applies
   attrs:
-    name: first-user-becomes-admin
     execution_logging: true
     expression: |
       from authentik.core.models import User, Group
@@ -139,7 +139,7 @@ entries:
     - 174b3837-dc47-4156-9fc5-391380234d4e
     - 0279eb66-62ae-45f9-ac6b-2842957c0300
     validation_policies:
-    - 185a1329-7ae3-490d-ab65-b0102128d11f
+    - !KeyOf policy-username
   state: present
 - model: authentik_flows.flowstagebinding
   identifiers:
@@ -191,7 +191,7 @@ entries:
 - model: authentik_policies.policybinding
   identifiers:
     pk: 89690ee2-9984-42be-86b3-d8b1e899c6d0
-    policy: 338c8253-ef94-4d95-9d8b-bf4dbcf351f6
+    policy: !KeyOf policy-first-admin
     target: bb7e394f-4b20-41d1-a44b-2f7943bc14d4
     order: 0
   attrs:

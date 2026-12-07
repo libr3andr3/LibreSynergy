@@ -10,6 +10,8 @@ backups/
 
 # Generated brand tokens (produced by apply-branding.sh)
 www/brand/tokens.css
+# The operator's active skin (copy one from www/brand/skins/)
+www/brand/skin.css
 
 # Operator-supplied local config
 libresynergy.env

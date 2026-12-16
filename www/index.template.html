@@ -350,8 +350,8 @@
 </div>
 
 <!-- Runtime config for landing.js (placeholders render at deploy).
-     features.live: Live (OwnCast) is off on this install. Operators set it to
-     true once the live profile is enabled and https://__LS_LIVE__ answers;
+     features.live: Live (OwnCast) follows LS_FEATURE_LIVE in libresynergy.env.
+     Turn it on once the stream profile is up and https://__LS_LIVE__ answers;
      off = no Live link, card, band or status polling. -->
 <script type="application/json" id="ls-config">
 {
@@ -359,7 +359,7 @@
   "live": "https://__LS_LIVE__",
   "app": "https://__LS_APP__",
   "auth": "https://__LS_AUTH__",
-  "features": { "live": false }
+  "features": { "live": __LS_FEATURE_LIVE__ }
 }
 </script>
 

@@ -15,7 +15,7 @@
 
 services:
   owncast:
-    image: owncast/owncast:0.2.3
+    image: owncast/owncast:0.3.0
     profiles: ["stream"]
     restart: unless-stopped
     ports:

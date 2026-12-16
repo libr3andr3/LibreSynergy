@@ -8,6 +8,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Bring-up gaps found while redeploying libresynergy.org on a fresh data dir.
 
+### Added
+
+- **Livestreaming switch.** `LS_FEATURE_LIVE` in `libresynergy.env` shows or
+  hides Live (OwnCast) on the landing and in the app; it used to be a hand edit
+  in two templates. Default `false`.
+
+### Changed
+
+- OwnCast 0.2.3 -> 0.3.0.
+- The app shell lets the embedded Live player go fullscreen and autoplay
+  (`Permissions-Policy` only allowed Meet), and the `live.` vhost keeps
+  OwnCast's own Content-Security-Policy next to `frame-ancestors`.
+
 ### Fixed
 
 - **authentik pinned to 2025.2.3.** The `2025.2.4` tag on ghcr.io is a

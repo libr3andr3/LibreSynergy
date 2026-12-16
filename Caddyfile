@@ -121,7 +121,8 @@
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
         X-Content-Type-Options "nosniff"
-        Content-Security-Policy "frame-ancestors 'self' https://{$LS_APP} https://{$LS_BASE_DOMAIN}"
+        # added (+), not set: OwnCast sends its own script-src policy, keep both
+        +Content-Security-Policy "frame-ancestors 'self' https://{$LS_APP} https://{$LS_BASE_DOMAIN}"
         -X-Frame-Options
         -Server
     }
@@ -175,7 +176,7 @@
 {$LS_APP} {
     bind {$LS_WG_IP:10.0.0.2}
     import secure_headers
-    header Permissions-Policy "camera=(self \"https://{$LS_MEET}\"), microphone=(self \"https://{$LS_MEET}\"), display-capture=(self \"https://{$LS_MEET}\"), fullscreen=(self \"https://{$LS_MEET}\"), geolocation=()"
+    header Permissions-Policy "camera=(self \"https://{$LS_MEET}\"), microphone=(self \"https://{$LS_MEET}\"), display-capture=(self \"https://{$LS_MEET}\"), fullscreen=(self \"https://{$LS_MEET}\" \"https://{$LS_LIVE}\"), autoplay=(self \"https://{$LS_MEET}\" \"https://{$LS_LIVE}\"), geolocation=()"
     @shellfiles path / /index.html /app/*.js /app/*.css /app/panels/* /brand/*.css
     header @shellfiles Cache-Control "no-cache"
     @shared path /brand/* /app/*

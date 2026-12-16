@@ -43,6 +43,18 @@ printf 'OWNCAST_ADMIN_USER=admin\nOWNCAST_ADMIN_PASSWORD=%s\nOWNCAST_STREAM_KEY=
 
 (Run on the node; the admin API listens only on loopback.)
 
+## Show it on the landing and in the app
+
+The Live link, card, player band and app tab stay hidden until you say the
+stage exists. Once `https://live.<domain>` answers:
+
+```bash
+# libresynergy.env
+LS_FEATURE_LIVE="true"
+```
+
+then `./bin/ls brand` to re-render the pages.
+
 ## Stream from OBS
 
 - Settings → Stream → Service: **Custom**
@@ -53,6 +65,10 @@ Go live in OBS; the watch page picks the stream up within a few seconds.
 Viewers chat directly on the watch page (chat can be toggled or moderated from
 `https://live.<domain>/admin`). For persistent community discussion around a
 stream, link the Matrix room — OwnCast chat is ephemeral to the broadcast.
+
+The stream key travels unencrypted (plain RTMP), so treat it as replaceable:
+rotate it with the `streamkeys` call above if it may have leaked. From a machine
+on the mesh you can skip the public relay: `rtmp://<node WireGuard IP>:1935/live`.
 
 ## Notes
 

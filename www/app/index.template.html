@@ -49,11 +49,11 @@
         auth:    "https://__LS_AUTH__",
         matrix:  "https://__LS_MATRIX__"
       },
-      // Optional services. Live (OwnCast) is off on this install: operators flip
-      // live to true once the live profile is enabled and https://__LS_LIVE__
-      // answers. Off = no Live tab, cards, search entry or status polling.
+      // Optional services. Live (OwnCast) follows LS_FEATURE_LIVE in
+      // libresynergy.env: turn it on once the stream profile is up and
+      // https://__LS_LIVE__ answers. Off = no Live tab, cards, search entry or status polling.
       features: {
-        live: false
+        live: __LS_FEATURE_LIVE__
       },
       // Matrix (chat) wiring for the native panel + SSO bounce. room may be
       // empty on a fresh operator — the chat panel then falls back gracefully.

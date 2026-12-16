@@ -68,6 +68,13 @@ set -a; . "$ENV_FILE"; set +a
 : "${LS_LEARN:=learn.${LS_BASE_DOMAIN}}"
 : "${LS_MEET:=meet.${LS_BASE_DOMAIN}}"
 : "${LS_LIVE:=live.${LS_BASE_DOMAIN}}"
+# Optional-service flag: rendered as a bare JS/JSON boolean, so only literal
+# true/false may reach the templates.
+: "${LS_FEATURE_LIVE:=false}"
+case "$LS_FEATURE_LIVE" in
+  true|false) ;;
+  *) echo "ERROR: LS_FEATURE_LIVE must be \"true\" or \"false\" (got '$LS_FEATURE_LIVE')"; exit 1 ;;
+esac
 # Default community room for the app-shell chat panel. Empty is valid — the
 # panel then falls back gracefully (no room preselected).
 : "${LS_MATRIX_ROOM:=}"
@@ -125,7 +132,7 @@ say "tokens.css → $BRAND_DIR/tokens.css ($(write_if_changed "$BRAND_DIR/tokens
 head_ "[2/6] Templates"
 PLACEHOLDERS=(LS_BRAND_NAME LS_BRAND_TAGLINE LS_POWERED_BY LS_BASE_DOMAIN
               LS_APP LS_CHAT LS_MATRIX LS_MATRIX_ROOM LS_LEARN LS_MEET
-              LS_LIVE LS_AUTH
+              LS_LIVE LS_FEATURE_LIVE LS_AUTH
               LS_COLOR_BRAND LS_COLOR_ACCENT LS_COLOR_INK)
 N_RENDERED=0; N_FRESH=0; LEFTOVER_WARN=""
 if [ -d "$WWW_DIR" ]; then

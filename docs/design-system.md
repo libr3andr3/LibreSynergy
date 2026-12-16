@@ -47,7 +47,7 @@ brand, pushed in per app. Depth varies by what each app exposes:
 | App | Hook | Depth |
 |-----|------|-------|
 | **Authentik** (SSO login/signup) | `custom.css` mounted at `/web/dist/custom.css` — sets `--ak-accent`, PatternFly primary/link colors, dark ground. Ships as `compose/authentik-theme.css`. | **Full** — violet accent + dark surfaces |
-| **OwnCast** (livestream) | Admin API `POST /api/admin/config/appearance` with a map of `--theme-color-*` variables. | **Full** — palette applied to watch page + chat |
+| **OwnCast** (livestream) | Admin API `POST /api/admin/config/appearance` with a map of `theme-color-*` variables (no leading `--`). | **Full** — palette applied to watch page + chat |
 | **Jitsi** (webinars) | Logo/watermark/favicon mounted over the image assets (see `compose/40-meet.yml`). | **Brand** — logo + favicon; colours stay Jitsi default |
 | **Cinny** (chat) | Folds design system; colours are computed, not exposed as simple tokens. | **Brand** — logo/favicon; ships a usable dark theme |
 | **Frappe LMS** (classroom) | App name + footer via Website Settings; the lesson UI is a built SPA. | **Brand** — name/logo; SPA colours default |
